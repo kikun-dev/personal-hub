@@ -35,10 +35,10 @@ jobs:
         working-directory: apps/oshikatsu-web
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v3
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           # backup-db.yml と同じ固定バージョン（挙動を揃える）
           version: 2.109.1
