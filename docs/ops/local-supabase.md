@@ -7,7 +7,7 @@
 ## 前提
 
 - WSL2（Ubuntu）+ Docker（`docs/ai/PROJECT.md` §3 の開発環境）
-- Supabase CLI（`npx supabase ...` でも可。CI は `2.109.1` に固定）
+- Supabase CLI `2.122.1`（CI・バックアップと同じ版）。未インストールの場合は以下の `supabase` を `npx --yes supabase@2.122.1` に置き換える
 - 作業ディレクトリは `apps/oshikatsu-web`（`supabase/config.toml` がここにあり、
   migrations / seeds もここ基準で解決される）
 

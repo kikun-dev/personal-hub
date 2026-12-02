@@ -78,4 +78,4 @@ Accepted
 - 発端 Issue: #322（Options / Trade-offs の詳細はそちら）
 - 関連: `docs/orbit-roadmap.md` Phase 4 P1-2、`docs/ops/local-supabase.md`、
   `docs/ai/PROJECT.md` §9（「Docker 導入」の非目標転換）
-- CI / バックアップの Supabase CLI バージョンは `2.109.1` に固定（`db-verify.yml` / `backup-db.yml`）
+- CI / バックアップの Supabase CLI バージョンは `2.122.1` に固定（`db-verify.yml` / `backup-db.yml`）

@@ -74,9 +74,11 @@ Actions タブ → 「Backup - database」→ Run workflow で手動実行し、
 
 ## CLI バージョンの更新
 
-ワークフローは `supabase/setup-cli` の `version` を固定している（`db dump` の挙動が日次で
-勝手に変わらないようにするため）。上げるときは依存更新 PR と同じ扱いで、手動実行 + 復元試験で
-問題ないことを確認してから `version:` を書き換える。初回検証時のバージョンは下の記録表に残す。
+日次バックアップと DB 検証は `supabase/setup-cli` の `version` を `2.122.1` に固定する。
+開発時も同じ版を使用する。CLI をインストールしていない場合は `npx --yes supabase@2.122.1` を使う。
+更新時は隔離環境でダンプと復元を確認し、マージ後に最初の定期バックアップの成功を確認する。
+手動実行する場合は、同じ日付のバックアップが上書きされることを確認してから行う。
+復元試験で使用したバージョンは下の記録表に残す。
 
 ## 復元手順
 
@@ -172,3 +174,4 @@ supabase stop --no-backup
 | 実施日 | ダンプ日 | 復元先 | CLI バージョン | 所要時間 | 結果 | 注意点 |
 |---|---|---|---|---|---|---|
 | 2026-07-08 | 2026-07-07 | ローカル Supabase（一時 project_id: `personal-hub-restore`、DB port 55422） | 2.109.1 | 約10分（初回 Docker image 取得を含む） | 成功 | `schema.sql` → `auth_data.sql` → public data の順に復元。主要件数: `auth.users` 2 / `orbit_groups` 6 / `orbit_members` 201 / `orbit_live_attendances` 31 / `orbit_spots` 2 / `orbit_wiki_pages` 1。試験時点の `data.sql` は auth/storage も含んでいたため、#330 で `--schema public` を追加 |
+| 2026-12-03 | 2026-12-02（UTC） | 隔離したローカル Supabase（DB port 55322） | 2.122.1 | — | 成功 | リポジトリの seed と合成 Auth ユーザーで4ファイルを生成。アーカイブ展開後にスキーマ、Auth、public の順で復元し、`orbit_groups` 6 件と合成 Auth ユーザー1件を照合 (#507) |
