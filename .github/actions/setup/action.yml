@@ -11,8 +11,10 @@ runs:
         node-version-file: ".nvmrc"
         cache: "pnpm"
 
-    - name: Show Node.js version
-      run: node --version
+    - name: Show Node.js and pnpm versions
+      run: |
+        node --version
+        pnpm --version
       shell: bash
 
     - name: Install dependencies
