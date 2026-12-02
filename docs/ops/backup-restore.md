@@ -174,3 +174,4 @@ supabase stop --no-backup
 | 実施日 | ダンプ日 | 復元先 | CLI バージョン | 所要時間 | 結果 | 注意点 |
 |---|---|---|---|---|---|---|
 | 2026-07-08 | 2026-07-07 | ローカル Supabase（一時 project_id: `personal-hub-restore`、DB port 55422） | 2.109.1 | 約10分（初回 Docker image 取得を含む） | 成功 | `schema.sql` → `auth_data.sql` → public data の順に復元。主要件数: `auth.users` 2 / `orbit_groups` 6 / `orbit_members` 201 / `orbit_live_attendances` 31 / `orbit_spots` 2 / `orbit_wiki_pages` 1。試験時点の `data.sql` は auth/storage も含んでいたため、#330 で `--schema public` を追加 |
+| 2026-12-03 | 2026-12-02（UTC） | 隔離したローカル Supabase（DB port 55322） | 2.122.1 | — | 成功 | リポジトリの seed と合成 Auth ユーザーで4ファイルを生成。アーカイブ展開後にスキーマ、Auth、public の順で復元し、`orbit_groups` 6 件と合成 Auth ユーザー1件を照合 (#507) |
