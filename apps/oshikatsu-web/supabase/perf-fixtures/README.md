@@ -2,7 +2,7 @@
 
 Top Page（`usecases/getTopPageContent.ts` / `usecases/getRecentAttendance.ts`）が
 実行する bounded read の execution plan をローカル Supabase 上で検証するための
-フィクスチャ。**通常の CI / `npx supabase db reset` の自動 seed には含まれない**
+フィクスチャ。**通常の CI / `npx --yes supabase@2.122.1 db reset` の自動 seed には含まれない**
 （`supabase/config.toml` の `db.seed.sql_paths = ["./seeds/*.sql"]` は
 `./seeds/` のみを見るため、本ディレクトリはその対象外）。
 
@@ -13,20 +13,20 @@ Top Page（`usecases/getTopPageContent.ts` / `usecases/getRecentAttendance.ts`�
 
 ```bash
 cd apps/oshikatsu-web
-npx supabase db reset
+npx --yes supabase@2.122.1 db reset
 docker exec -i supabase_db_oshikatsu-web psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 < scripts/perf/grant-local-roles.sql   # 後述の注意点を参照
 docker exec -i supabase_db_oshikatsu-web psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 < supabase/perf-fixtures/fixture_small.sql  # small/medium/large を選択
 ```
 
-サイズを切り替えたいときは、必ず `npx supabase db reset` からやり直すこと
+サイズを切り替えたいときは、必ず `npx --yes supabase@2.122.1 db reset` からやり直すこと
 （各ファイルは追加専用で、既存 seed への重複適用や UNIQUE 制約違反を
 想定していない）。
 
 ## 前提として一緒に当てる必要があるもの（fixtureとは別の既知の環境ギャップ）
 
-ローカル `npx supabase db reset` は migrations のみを再生するため、
+ローカル `npx --yes supabase@2.122.1 db reset` は migrations のみを再生するため、
 hosted Supabase プロジェクトがプロジェクト作成時に自動で用意する
 `GRANT ... ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role`
 相当の基盤 GRANT が無い。この状態では **service_role キーであっても**

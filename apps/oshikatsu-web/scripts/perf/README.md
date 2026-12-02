@@ -12,7 +12,7 @@ PostgREST 経由で検証するための driver 一式。**通常の CI / build 
 cd apps/oshikatsu-web
 
 # 1. DB を初期状態にリセット（既存 seed のみが入る）
-npx supabase db reset
+npx --yes supabase@2.122.1 db reset
 
 # 2. ローカル専用のロール権限補完（fixture とは独立の既知の環境ギャップ。
 #    無いと service_role キーでも REST 経由の読み取りが全て
@@ -132,7 +132,7 @@ transitive dependency を直接 import できないため。バージョンは
 
 `grant-local-roles.sql` の冒頭コメントを参照。要約すると、hosted
 Supabase はプロジェクト作成時に `anon` / `authenticated` / `service_role`
-への基盤 GRANT を自動的に用意するが、ローカルの `npx supabase db reset`
+への基盤 GRANT を自動的に用意するが、ローカルの `npx --yes supabase@2.122.1 db reset`
 は migrations のみを再生するためこれが無い。この gap はこの perf 計測
 タスクを進める過程で判明したもので、#383 の fixture/driver 自体の問題
 ではないが、driver を実 PostgREST 経由で動かすには埋める必要がある

@@ -35,9 +35,9 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           # 日次バックアップで dump の挙動が勝手に変わらないよう固定する。
-          # 更新するときは依存更新 PR と同じ扱いで手動実行 + 復元試験してから上げる
+          # 更新時は隔離環境で復元試験し、反映後に日次実行の結果を確認する
           # （docs/ops/backup-restore.md「CLI バージョンの更新」）。
-          version: 2.109.1
+          version: 2.122.1
 
       - name: Dump database
         env:
