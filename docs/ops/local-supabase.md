@@ -7,9 +7,14 @@
 ## 前提
 
 - WSL2（Ubuntu）+ Docker（`docs/ai/PROJECT.md` §3 の開発環境）
-- Supabase CLI `2.122.1`（CI・バックアップと同じ版）。未インストールの場合は以下の `supabase` を `npx --yes supabase@2.122.1` に置き換える
+- Supabase CLI `3.5.0`（CI・バックアップと同じ版）。未インストールの場合は以下の `supabase` を `npx --yes supabase@3.5.0` に置き換える
 - 作業ディレクトリは `apps/oshikatsu-web`（`supabase/config.toml` がここにあり、
   migrations / seeds もここ基準で解決される）
+
+## v2 からの切り替え
+
+起動済みの開発スタックは v2.122.1 の `supabase stop` で停止し、v3.5.0 で起動する。
+データを保持するため、切り替え時に `--no-backup` は付けない。既存の `project_id` とポートを使う。
 
 ## 起動と初期化
 
@@ -48,20 +53,20 @@ supabase stop --no-backup   # データも破棄してクリーンにする
 
    ```bash
    # apps/oshikatsu-web で実行（config.toml があるため）
-   supabase gen types typescript --local > ../../packages/supabase/src/database.types.ts
+   supabase gen types --lang=typescript > ../../packages/supabase/src/database.types.ts
    ```
 
    （本番反映後に本番から再生成しても結果は同じ。従来の
    `pnpm --filter @personal-hub/supabase gen:types` は本番 project から生成する）
-3. **本番へ反映**: `supabase db push`（**ユーザーが実行**。本番への書き込みのため）。
-   反映後に `supabase migration list` でローカル / 本番の適用状況が揃っていることを確認する
+3. **本番へ反映**: `supabase db push --remote`（**ユーザーが実行**。本番への書き込みのため）。
+   反映後に `supabase migration list` と `supabase migration list --remote` で、ローカルと本番の適用状況を比較する
 
 ## 本番との履歴整合
 
 - ローカル DB は使い捨て（`db reset` で毎回作り直す）ため、履歴のズレを気にする必要はない
-- 本番は `supabase migration list` でローカルとの差分を確認する。既存の本番には
+- 本番は `supabase migration list --remote` でローカルとの差分を確認する。既存の本番には
   001〜061 が適用済みのため、初回に本番とローカルの履歴を突き合わせる場合は
-  `supabase migration list --linked` で状態を確認する
+  `supabase migration list --remote` で状態を確認する
 
 ## CI での自動検証
 
