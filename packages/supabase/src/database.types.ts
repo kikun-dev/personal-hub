@@ -44,6 +44,51 @@ export type Database = {
         }
         Relationships: []
       }
+      orbit_audit_logs: {
+        Row: {
+          actor_id: string | null
+          after_data: Json | null
+          before_data: Json | null
+          changed_fields: string[]
+          entity_refs: NonNullable<Json>
+          id: number
+          occurred_at: string
+          operation: string
+          previous_record_key: Json | null
+          record_key: NonNullable<Json>
+          table_name: string
+          transaction_id: unknown
+        }
+        Insert: {
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          changed_fields: string[]
+          entity_refs: NonNullable<Json>
+          id?: never
+          occurred_at?: string
+          operation: string
+          previous_record_key?: Json | null
+          record_key: NonNullable<Json>
+          table_name: string
+          transaction_id?: unknown
+        }
+        Update: {
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          changed_fields?: string[]
+          entity_refs?: NonNullable<Json>
+          id?: never
+          occurred_at?: string
+          operation?: string
+          previous_record_key?: Json | null
+          record_key?: NonNullable<Json>
+          table_name?: string
+          transaction_id?: unknown
+        }
+        Relationships: []
+      }
       orbit_event_groups: {
         Row: {
           created_by: string | null
@@ -2197,6 +2242,11 @@ export type Database = {
       }
       has_orbit_read_role: { Args: never; Returns: boolean }
       is_orbit_admin: { Args: never; Returns: boolean }
+      orbit_audit_entity_refs: {
+        Args: { source_key: Json; source_row: Json; source_table: string }
+        Returns: Json
+      }
+      prune_orbit_audit_logs: { Args: never; Returns: undefined }
       replace_performance_setlist: {
         Args: { p_payload: Json; p_performance_id: string }
         Returns: undefined

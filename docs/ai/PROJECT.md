@@ -182,9 +182,19 @@ household-web と同パターン。Repository に `userId` パラメータなし
 - `orbit_live_attendances` — ライブ参加記録（**ユーザー別データ**。本人のみ読み書き、ADR 0009）
 - `orbit_spots` / `orbit_spot_appearances` / `orbit_spot_appearance_members` / `orbit_spot_photos` / `orbit_spot_source_subtypes` — 聖地スポット、出来事（グループ・種別・サブ種別・出典FK: track/video/event/live）、出来事×メンバー、写真、サブ種別マスタ（ADR 0010。スポット単一カテゴリは持たず、種別は出来事側で表現する）
 - `orbit_wiki_pages` — Wiki的静的ページ集（オーディション関係・持ち物リスト・外部リンク集等。slug/title/body_markdown/sort_order。#313 で閲覧、#314 で管理画面からの作成・編集・削除を追加）
+- `orbit_audit_logs` — 共有40テーブルの30日操作ログ。管理者のみ参照できる。本人限定のライブ参加記録は対象外。
+
+### 操作ログ（#495）
+
+- 行トリガーが作成・更新・削除を同じトランザクションに記録する。操作者の UUID は Auth アカウント削除後も残る。認証主体がない場合は NULL。
+- `record_key` は列名と値の JSONB で、複合主キーにも対応する。`entity_refs` は業務上の親への参照を保持し、既存行の付け替え時は移動元と移動先を記録する。
+- 変更前後の値はテーブルごとの許可リストから取得する。URL・メディアパス・自由記述の変更は `changed_fields` で確認できる。
+- 管理者用の参照範囲は直近30日。pg_cron が毎日期限切れを削除する。バックアップと復元手順は [バックアップ運用](../ops/backup-restore.md) を参照。
+- 現時点でログは物理行の操作を記録する。既存の保存 RPC が関連行を削除・再登録するケースの差分保存と、関連変更時の親の最終更新者への反映は #495 で継続する。
 
 ### RLS 方針
-グローバルデータは `app_metadata.role ∈ {"admin", "viewer"}` で判定する。
+監査ログには管理者限定の参照ポリシーを適用し、クライアントの書き込み権限を付与しない。
+共有コンテンツは `app_metadata.role ∈ {"admin", "viewer"}` で判定する。
 閲覧（SELECT）は admin/viewer 双方に許可（`public.has_orbit_read_role()`）、
 書き込み（INSERT/UPDATE/DELETE）は admin のみ（`public.is_orbit_admin()`）。
 ADR 0008 参照（Issue #213 / #221 対応済み）。

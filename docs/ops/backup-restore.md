@@ -15,7 +15,7 @@ S3 互換の外部ストレージへ保存する運用手順。再入力不可�
   `--data-only` で別途取得する。Supabase 公式のバックアップ手順に準拠）
   - `roles.sql` … クラスタロール（`--role-only`）
   - `schema.sql` … public スキーマ定義
-  - `data.sql` … public データ（`--data-only --use-copy --schema public`）
+  - `data.sql` … public データ（`--data-only --use-copy --schema public --exclude public.orbit_audit_logs`）
   - `auth_data.sql` … auth スキーマのデータ（`--data-only --schema auth`）。
     参戦記録（`orbit_live_attendances`）が `auth.users` を FK 参照するため、別プロジェクトへ
     復元しても FK を満たせるよう含める
@@ -79,6 +79,22 @@ Actions タブ → 「Backup - database」→ Run workflow で手動実行し、
 更新時は隔離環境でダンプと復元を確認し、マージ後に最初の定期バックアップの成功を確認する。
 手動実行する場合は、同じ日付のバックアップが上書きされることを確認してから行う。
 復元試験で使用したバージョンは下の記録表に残す。
+
+## 操作ログの保持と復元（#495）
+
+`orbit_audit_logs` の行は日次アーカイブから除外する。対象データの作成者・最終更新者とログテーブルの定義はバックアップに含む。初回の本番適用では、バックアップの除外設定が `main` に反映されてから `065_add_orbit_audit_logs.sql` を適用する。
+
+管理者向けの参照は直近30日間。pg_cron の `orbit-audit-log-prune` が毎日 04:15（UTC、JST 13:15）に、期限切れログを削除する。Supabase Dashboard の Cron で実行履歴を確認する。
+
+スキーマダンプから新しいプロジェクトへ復元した場合は、`pg_cron` を有効にし、DB 管理者として次の SQL で削除ジョブを登録する。同名ジョブを登録済みの場合は登録内容を更新する。
+
+```sql
+SELECT cron.schedule(
+  'orbit-audit-log-prune',
+  '15 4 * * *',
+  'SELECT public.prune_orbit_audit_logs()'
+);
+```
 
 ## 復元手順
 
