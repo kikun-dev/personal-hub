@@ -176,6 +176,7 @@ export type ReleaseOption = {
 };
 
 export type CreateReleaseBonusVideoInput = {
+  id?: string | null;
   edition: string;
   title: string;
   description: string;

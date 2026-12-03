@@ -543,7 +543,7 @@ export function SongForm({
 
   const updateVideo = (
     type: SongVideoType,
-    field: keyof CreateSongVideoInput,
+    field: keyof Omit<CreateSongVideoInput, "id">,
     value: string
   ) => {
     setValues((prev) => ({

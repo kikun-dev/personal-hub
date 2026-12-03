@@ -218,7 +218,7 @@ INSERT INTO public.orbit_release_tracks (
   track_id,
   track_number
 )
-SELECT
+SELECT DISTINCT ON (release.id, seed.track_number)
   release.id,
   track.id,
   seed.track_number
@@ -237,7 +237,12 @@ JOIN public.orbit_tracks track
   AND track.group_id = track_group.id
 WHERE seed.track_title IS NOT NULL
   AND seed.track_number IS NOT NULL
-ON CONFLICT (release_id, track_number) DO NOTHING;
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.orbit_release_tracks AS existing
+    WHERE existing.release_id = release.id AND existing.track_number = seed.track_number
+  )
+ORDER BY release.id, seed.track_number, track.title, track.id;
 
 -- People
 WITH raw_people AS (

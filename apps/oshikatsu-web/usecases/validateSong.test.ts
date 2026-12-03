@@ -171,3 +171,24 @@ describe("validateSong のフォーメーション検証", () => {
     expect(errors).toEqual([]);
   });
 });
+
+
+describe("動画・衣装のID", () => {
+  it("不正なIDと大文字小文字が異なる重複IDを拒否する", () => {
+    const input = makeInput({
+      costumes: [
+        { id: MEMBER_A, stylistName: "担当", imagePath: "costumes/a.png", note: "" },
+        { id: MEMBER_A.toUpperCase(), stylistName: "担当", imagePath: "costumes/b.png", note: "" },
+      ],
+      videos: {
+        dance_practice: { url: "", publishedOn: "", memo: "" },
+        call: { id: "invalid", url: "https://example.test/video", publishedOn: "", memo: "" },
+      },
+    });
+
+    expect(validateSong(input).map((error) => error.field)).toEqual([
+      "videos.call.url",
+      "costumes.1.imagePath",
+    ]);
+  });
+});

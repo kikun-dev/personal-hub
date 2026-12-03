@@ -39,6 +39,7 @@ export function withCostumeKey(costume: CreateSongCostumeInput): FormCostume {
 
 export function createEmptyVideoInput(): CreateSongVideoInput {
   return {
+    id: null,
     url: "",
     publishedOn: "",
     memo: "",
@@ -168,6 +169,7 @@ export function toSubmitValues(
     mv: values.mv,
     videos: normalizeVideosForGroup(values.videos, groupNameJa),
     costumes: values.costumes.map((costume) => ({
+      id: costume.id ?? null,
       stylistName: costume.stylistName,
       imagePath: costume.imagePath,
       note: costume.note,
