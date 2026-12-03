@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createPersonRepository } from "@/repositories/personRepository";
 import { revalidateOrbitPersonData } from "@/lib/revalidateOrbit";
 import { updatePerson } from "@/usecases/updatePerson";
@@ -13,7 +14,7 @@ export async function updatePersonAction(
   id: string,
   input: UpdatePersonInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createPersonRepository(supabase);
 

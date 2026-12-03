@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createSongRepository } from "@/repositories/songRepository";
 import { updateSong } from "@/usecases/updateSong";
 import { deleteSong } from "@/usecases/deleteSong";
@@ -18,7 +19,7 @@ export async function updateSongAction(
   id: string,
   input: UpdateSongInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createSongRepository(supabase);
 
@@ -32,10 +33,19 @@ export async function updateSongAction(
     return {};
   } catch (e) {
     if (e instanceof RepositoryError) {
-      console.error("updateSongAction: repository error", {
-        id,
-        ...toRepositoryErrorLog(e),
-      });
+      const errorLog = toRepositoryErrorLog(e);
+      if (
+        errorLog.cause?.code === "42501" &&
+        errorLog.cause.message === "orbit_editor_cannot_delete_referenced_video"
+      ) {
+        return {
+          errors: [{
+            field: "_form",
+            message: "スポットから参照されている動画を残して保存するか、管理者に参照の整理を依頼してください。",
+          }],
+        };
+      }
+      console.error("updateSongAction: repository error", { id, ...errorLog });
       if (isDuplicateTrackNumberError(e)) {
         return {
           errors: [{ field: "_form", message: DUPLICATE_TRACK_NUMBER_MESSAGE }],

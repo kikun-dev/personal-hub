@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createSpotRepository } from "@/repositories/spotRepository";
 import { createSpotPhotoRepository } from "@/repositories/spotPhotoRepository";
 import { revalidateOrbitSpotData } from "@/lib/revalidateOrbit";
@@ -26,15 +27,13 @@ export async function updateSpotAction(
   id: string,
   input: UpdateSpotInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const repo = createSpotRepository(supabase);
-  const spotPhotoRepo = createSpotPhotoRepository(supabase);
 
   try {
-    // 更新前の写真パスを控えておき、更新成功後に「新しい入力に無くなったもの」を
-    // Storage から掃除する（DB書き込み優先。Storage削除の失敗は致命傷にしない）。
-    const oldImagePaths = await repo.findPhotoPaths(id);
+    // 管理者は更新前に写真パスを控え、更新後に参照が外れたオブジェクトを回収する。
+    const oldImagePaths = isAdmin ? await repo.findPhotoPaths(id) : [];
 
     const result = await updateSpot(repo, id, input);
     if (!result.ok) {
@@ -44,7 +43,7 @@ export async function updateSpotAction(
     const nextImagePaths = new Set(input.photos.map((photo) => photo.imagePath));
     const orphanedImagePaths = oldImagePaths.filter((path) => !nextImagePaths.has(path));
     if (orphanedImagePaths.length > 0) {
-      await cleanupSpotPhotos(spotPhotoRepo, orphanedImagePaths);
+      await cleanupSpotPhotos(createSpotPhotoRepository(supabase), orphanedImagePaths);
     }
 
     revalidateOrbitSpotData();

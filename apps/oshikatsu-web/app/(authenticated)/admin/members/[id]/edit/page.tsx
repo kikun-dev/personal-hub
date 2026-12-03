@@ -1,3 +1,4 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@personal-hub/supabase/server";
 import { createMemberRepository } from "@/repositories/memberRepository";
@@ -16,6 +17,7 @@ type EditMemberPageProps = {
 export default async function EditMemberPage({
   params,
 }: EditMemberPageProps) {
+  const { isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -86,10 +88,12 @@ export default async function EditMemberPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">メンバーを編集</h1>
-        <DeleteButton
-          confirmMessage={`${member.nameJa} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${member.nameJa} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <MemberForm
         mode="edit"

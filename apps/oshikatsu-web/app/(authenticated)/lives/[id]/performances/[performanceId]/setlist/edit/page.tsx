@@ -1,5 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { getLiveDetailPageData } from "@/usecases/readOrbitLiveData";
 import { getLiveFormMasterData } from "@/usecases/readOrbitAdminData";
 import { SetlistEditor } from "@/components/lives/SetlistEditor";
@@ -38,8 +38,8 @@ function toSetlistEditorItem(item: SetlistItem): SetlistEditorItemInput {
 }
 
 export default async function SetlistEditPage({ params }: SetlistEditPageProps) {
-  // 非adminはリダイレクト（多層防御。実データ操作は Server Action 側でも requireAdmin する）
-  await requireAdmin();
+  // 編集権限をページでも確認する。保存時は Server Action でも確認する。
+  await requireOrbitEditor();
 
   const { id, performanceId } = await params;
   const live = await getLiveDetailPageData(id);

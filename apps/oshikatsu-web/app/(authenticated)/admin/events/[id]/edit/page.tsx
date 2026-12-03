@@ -1,3 +1,4 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@personal-hub/supabase/server";
 import { createEventRepository } from "@/repositories/eventRepository";
@@ -15,6 +16,7 @@ type EditEventPageProps = {
 export default async function EditEventPage({
   params,
 }: EditEventPageProps) {
+  const { isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -65,10 +67,12 @@ export default async function EditEventPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">イベントを編集</h1>
-        <DeleteButton
-          confirmMessage={`「${event.title}」を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`「${event.title}」を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <EventForm
         mode="edit"

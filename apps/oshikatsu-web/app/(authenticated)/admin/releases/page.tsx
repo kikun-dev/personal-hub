@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createClient } from "@personal-hub/supabase/server";
 import { createReleaseRepository } from "@/repositories/releaseRepository";
 import { listReleases } from "@/usecases/listReleases";
@@ -6,6 +7,7 @@ import { PendingLink } from "@/components/ui/PendingLink";
 import { AdminReleasesTable } from "@/components/admin/AdminReleasesTable";
 
 export default async function AdminReleasesPage() {
+  await requireOrbitEditor();
   const supabase = await createClient();
   const releases = await listReleases(createReleaseRepository(supabase));
 

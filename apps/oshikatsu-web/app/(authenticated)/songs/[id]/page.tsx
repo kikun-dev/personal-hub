@@ -3,7 +3,7 @@ import { SongDetail } from "@/components/songs/SongDetail";
 import { Button } from "@/components/ui/Button";
 import { ListBackButton } from "@/components/ui/ListBackButton";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { APP_ROUTES } from "@/lib/routes";
 import { getSongDetailPageData } from "@/usecases/readOrbitMusicData";
 
@@ -15,7 +15,7 @@ export default async function SongDetailPage({ params }: SongDetailPageProps) {
   const { id } = await params;
   const data = await getSongDetailPageData(id);
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   if (!data) {
     notFound();
@@ -32,7 +32,7 @@ export default async function SongDetailPage({ params }: SongDetailPageProps) {
         >
           ← 楽曲一覧
         </ListBackButton>
-        {isAdmin && (
+        {canEditContent && (
           <PendingLink href={`/admin/songs/${song.id}/edit`} feedback="global">
             <Button variant="secondary">編集</Button>
           </PendingLink>

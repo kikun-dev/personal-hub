@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createSpotPhotoRepository } from "@/repositories/spotPhotoRepository";
 import { uploadSpotPhoto } from "@/usecases/uploadSpotPhoto";
 import type { SpotPhotoUploadInput } from "@/types/spot";
@@ -14,7 +14,7 @@ import type { ValidationError } from "@/types/errors";
 export async function uploadSpotPhotoAction(
   imageFile: SpotPhotoUploadInput
 ): Promise<{ imagePath?: string; errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
   const repo = createSpotPhotoRepository(supabase);
 
   const result = await uploadSpotPhoto(repo, { imageFile });

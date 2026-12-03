@@ -3,7 +3,7 @@ import { MemberProfile } from "@/components/members/MemberProfile";
 import { Button } from "@/components/ui/Button";
 import { ListBackButton } from "@/components/ui/ListBackButton";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { APP_ROUTES } from "@/lib/routes";
 import { getMemberDetailPageData } from "@/usecases/readOrbitMusicData";
 
@@ -17,7 +17,7 @@ export default async function MemberDetailPage({
   const { id } = await params;
   const data = await getMemberDetailPageData(id);
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   if (!data) {
     notFound();
@@ -40,7 +40,7 @@ export default async function MemberDetailPage({
         >
           ← メンバー一覧
         </ListBackButton>
-        {isAdmin && (
+        {canEditContent && (
           <PendingLink
             href={`/admin/members/${member.id}/edit`}
             feedback="global"

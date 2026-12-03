@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createClient } from "@personal-hub/supabase/server";
 import { createSongRepository } from "@/repositories/songRepository";
 import { listSongs } from "@/usecases/listSongs";
@@ -6,6 +7,7 @@ import { PendingLink } from "@/components/ui/PendingLink";
 import { AdminSongsTable } from "@/components/admin/AdminSongsTable";
 
 export default async function AdminSongsPage() {
+  await requireOrbitEditor();
   const supabase = await createClient();
 
   const songs = await listSongs(createSongRepository(supabase));

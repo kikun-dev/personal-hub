@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { redirect } from "next/navigation";
 import { SongForm } from "@/components/admin/SongForm";
 import { getSongFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -6,6 +7,7 @@ import type { CreateSongInput } from "@/types/song";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewSongPage() {
+  await requireOrbitEditor();
   const { releases, members, people, groups } = await getSongFormMasterData();
 
   async function handleSubmit(

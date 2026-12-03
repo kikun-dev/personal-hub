@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { redirect } from "next/navigation";
 import { MemberForm } from "@/components/admin/MemberForm";
 import { getMemberFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -6,6 +7,7 @@ import type { CreateMemberInput, MemberImageUploadInput } from "@/types/member";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewMemberPage() {
+  await requireOrbitEditor();
   const { groups } = await getMemberFormMasterData();
 
   async function handleSubmit(

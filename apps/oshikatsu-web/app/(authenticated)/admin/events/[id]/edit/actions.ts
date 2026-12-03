@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createEventRepository } from "@/repositories/eventRepository";
 import { updateEvent } from "@/usecases/updateEvent";
 import { deleteEvent } from "@/usecases/deleteEvent";
@@ -13,7 +14,7 @@ export async function updateEventAction(
   id: string,
   input: UpdateEventInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createEventRepository(supabase);
 

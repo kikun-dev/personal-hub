@@ -1,9 +1,11 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import Link from "next/link";
 import { getLivesPageData } from "@/usecases/readOrbitLiveData";
 import { Button } from "@/components/ui/Button";
 import { AdminLivesTable } from "@/components/admin/AdminLivesTable";
 
 export default async function AdminLivesPage() {
+  await requireOrbitEditor();
   const { lives } = await getLivesPageData();
 
   return (

@@ -1,5 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createPersonRepository } from "@/repositories/personRepository";
 import { getPerson } from "@/usecases/getPerson";
 import { PersonForm } from "@/components/admin/PersonForm";
@@ -16,7 +16,7 @@ export default async function EditPersonPage({
   params,
 }: EditPersonPageProps) {
   const { id } = await params;
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const person = await getPerson(createPersonRepository(supabase), id);
 
   if (!person) {
@@ -54,10 +54,12 @@ export default async function EditPersonPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">制作陣を編集</h1>
-        <DeleteButton
-          confirmMessage={`${person.displayName} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${person.displayName} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <PersonForm
         mode="edit"

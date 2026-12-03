@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { WikiPageForm } from "@/components/wiki/WikiPageForm";
 import { createWikiPageAction } from "./actions";
 import type { CreateWikiPageInput } from "@/types/wiki";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewWikiPage() {
-  await requireAdmin();
+  await requireOrbitEditor();
 
   async function handleSubmit(
     values: CreateWikiPageInput

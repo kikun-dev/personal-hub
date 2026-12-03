@@ -96,6 +96,34 @@ SELECT cron.schedule(
 );
 ```
 
+## editor の DB ロールと保存 RPC の復元（#496）
+
+`074_scope_orbit_editor_permissions.sql` 以降のスキーマには `orbit_content_writer` を対象にした RLS ポリシーと権限がある。既存の Supabase 環境へ復元するときは、`schema.sql` より先にこのロールを用意する。既存ロールと衝突する場合は `roles.sql` 全体を流さず、復元先の管理者で次を実行する。
+
+```sql
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'orbit_content_writer') THEN
+    CREATE ROLE orbit_content_writer NOLOGIN NOINHERIT NOBYPASSRLS;
+  END IF;
+  EXECUTE format('GRANT orbit_content_writer TO %I', current_user);
+END;
+$$;
+GRANT CREATE ON SCHEMA public TO orbit_content_writer;
+```
+
+スキーマの所有者復元に必要な CREATE は一時的に付与する。スキーマを復元した後、公開保存 RPC の所有者が `orbit_content_writer` であることを確認する。所有者が引き継がれないダンプでは、`075_expose_orbit_editor_save_rpcs.sql` の `ALTER FUNCTION public.… OWNER TO orbit_content_writer` の行だけを復元後に実行する。確認後、一時的な CREATE を取り消す。認証主体は JWT だけを読む関数から取得するため、writer に Auth スキーマの権限は付与しない。
+
+```sql
+BEGIN;
+GRANT CREATE ON SCHEMA public TO orbit_content_writer;
+-- 075 の公開保存 RPC の ALTER FUNCTION ... OWNER TO orbit_content_writer を実行。
+REVOKE CREATE ON SCHEMA public FROM orbit_content_writer;
+COMMIT;
+```
+
+公開保存 RPC は所有者が一致しない状態では書き込みを拒否する。復元先で admin / editor による保存、viewer による拒否を確認する。公式のダンプから復元するとき、別途必要な Cron の再登録は上の操作ログの項目を参照。
+
 ## 復元手順
 
 原則として、いきなり本番 DB に流し込まない。まずローカル Supabase または別プロジェクトへ復元し、
@@ -129,6 +157,7 @@ SELECT cron.schedule(
      ```bash
      DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"  # ローカルの例
      # roles.sql は Supabase プロジェクト間・ローカルでは既存ロールと衝突し得るため通常は不要。
+     # editor 対応後のスキーマでは先に上の手順で orbit_content_writer を用意する。
      # 空クラスタへ移す等でロールが無い場合のみ psql -f roles.sql を先に実行する。
      psql "$DB" -v ON_ERROR_STOP=1 -f schema.sql
      psql "$DB" -v ON_ERROR_STOP=1 -f auth_data.sql   # 参戦記録の FK（auth.users）用

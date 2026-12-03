@@ -1,18 +1,37 @@
 import { type NextRequest } from "next/server";
 import { createAuthProxy } from "@personal-hub/supabase/proxy";
+import { isOrbitEditorRoute } from "@/lib/orbitEditorRoutes";
+import { ORBIT_CONTENT_EDIT_ROLES, ORBIT_PERSONAL_ROLES, ORBIT_READ_ROLES } from "@/lib/orbitRoles";
 
-const updateSession = createAuthProxy({
+const authConfig = {
   publicExactPaths: [],
   publicRoutes: ["/login", "/auth"],
-  routeMergeMode: "replace",
-  // service role read path（ADR 0006）は RLS を通らないため、
-  // アプリ境界で admin/viewer ロールを要求する（ADR 0008 / #213 / #221）
-  allowedRoles: ["admin", "viewer"],
-  // 管理配下は admin のみ。認証済み viewer は login ではなくトップへ返す
-  roleGuards: [{ paths: ["/admin"], allowedRoles: ["admin"], redirectTo: "/" }],
+  routeMergeMode: "replace" as const,
+  // 閲覧キャッシュは RLS を通らないため、アプリ境界でロールを確認する。
+  allowedRoles: [...ORBIT_READ_ROLES],
+};
+
+const updateReadSession = createAuthProxy({
+  ...authConfig,
+  roleGuards: [
+    { paths: ["/admin"], allowedRoles: ["admin"], redirectTo: "/" },
+    { paths: ["/mypage"], allowedRoles: [...ORBIT_PERSONAL_ROLES], redirectTo: "/" },
+  ],
+});
+
+const updateEditSession = createAuthProxy({
+  ...authConfig,
+  roleGuards: [{
+    paths: ["/admin", "/people", "/venues", "/spots", "/wiki", "/lives"],
+    allowedRoles: [...ORBIT_CONTENT_EDIT_ROLES],
+    redirectTo: "/",
+  }],
 });
 
 export async function proxy(request: NextRequest) {
+  const updateSession = isOrbitEditorRoute(request.nextUrl.pathname)
+    ? updateEditSession
+    : updateReadSession;
   return await updateSession(request);
 }
 

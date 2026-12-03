@@ -196,18 +196,12 @@ household-web と同パターン。Repository に `userId` パラメータなし
 - 共有の参照マスタと、本人限定のライブ参加記録からは親の最終更新者を更新しない。
 
 ### RLS 方針
-監査ログには管理者限定の参照ポリシーを適用し、クライアントの書き込み権限を付与しない。
-共有コンテンツは `app_metadata.role ∈ {"admin", "viewer"}` で判定する。
-閲覧（SELECT）は admin/viewer 双方に許可（`public.has_orbit_read_role()`）、
-書き込み（INSERT/UPDATE/DELETE）は admin のみ（`public.is_orbit_admin()`）。
-ADR 0008 参照（Issue #213 / #221 対応済み）。
-アプリ境界でも proxy のロールガードで遮断する（service role read path は RLS を通らないため）:
-アプリ全体は `allowedRoles: ["admin", "viewer"]`、`/admin` 配下は roleGuards で admin のみ、
-`people` / `venues` の new・edit ページは `requireAdmin()` によるページガード、
-書き込み系 Server Actions も `requireAdmin()` で admin のみ（Issue #221）。
-ユーザー別データ（参加記録）は例外で、admin / viewer とも本人の行のみ読み書き可
-（`has_orbit_read_role() AND user_id = auth.uid()`、shared cache 非対象、ADR 0009）。
-将来の匿名公開時は、公開対象の SELECT ポリシーだけを広げる。
+
+共有データは admin / viewer / editor が閲覧できる。作成・更新は admin / editor、エンティティ削除・管理・監査ログ閲覧は admin に限定する。editor の関連データ保存は対象の親を限定した RPC を使い、専用 DB ロールで関係の解除に必要な操作だけを実行する。
+
+アプリ境界は proxy のルート制御と、ページ・Server Action の `requireOrbitEditor()` / `requireAdmin()` で認可する。共有キャッシュの service role は読み取りに使う。
+
+ユーザー別データ（参加記録・マイページ）は admin / viewer の本人に限る。参加記録には引き続き `has_orbit_read_role() AND user_id = auth.uid()` を適用し、共有キャッシュの対象から除外する。editor のアカウント運用は [ADR 0008](../decisions/0008-orbit-admin-role-authorization.md) の #496 追記を参照。
 
 ### 今後の予定
 `docs/orbit-roadmap.md` を参照。主要な設計判断は ADR 0005〜0016。

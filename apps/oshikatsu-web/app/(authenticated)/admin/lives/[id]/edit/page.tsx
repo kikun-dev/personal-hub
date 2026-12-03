@@ -1,3 +1,4 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@personal-hub/supabase/server";
 import { createLiveRepository } from "@/repositories/liveRepository";
@@ -14,6 +15,7 @@ type EditLivePageProps = {
 };
 
 export default async function EditLivePage({ params }: EditLivePageProps) {
+  const { isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
   const supabase = await createClient();
   const live = await getLive(createLiveRepository(supabase), id);
@@ -69,10 +71,12 @@ export default async function EditLivePage({ params }: EditLivePageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">ライブを編集</h1>
-        <DeleteButton
-          confirmMessage={`${live.name} を削除しますか？（登録されている参戦記録も削除されます）`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${live.name} を削除しますか？（登録されている参戦記録も削除されます）`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <LiveForm
         mode="edit"
@@ -80,6 +84,7 @@ export default async function EditLivePage({ params }: EditLivePageProps) {
         members={members}
         venues={venues}
         initialValues={initialValues}
+        canDeleteExistingPerformances={isAdmin}
         onSubmit={handleSubmit}
       />
     </div>

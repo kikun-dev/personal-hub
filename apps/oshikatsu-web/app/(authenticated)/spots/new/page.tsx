@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { getSpotFormMasterData } from "@/usecases/readOrbitAdminData";
 import { SpotForm } from "@/components/admin/SpotForm";
 import { createSpotAction } from "./actions";
@@ -8,7 +8,7 @@ import type { CreateSpotInput } from "@/types/spot";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewSpotPage() {
-  await requireAdmin();
+  await requireOrbitEditor();
   const masters = await getSpotFormMasterData();
 
   async function handleSubmit(

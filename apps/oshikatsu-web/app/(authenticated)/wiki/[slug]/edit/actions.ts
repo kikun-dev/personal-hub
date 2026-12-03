@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createWikiRepository } from "@/repositories/wikiRepository";
 import { revalidateOrbitWikiData } from "@/lib/revalidateOrbit";
 import { updateWikiPage } from "@/usecases/updateWikiPage";
@@ -17,7 +18,7 @@ export async function updateWikiPageAction(
   id: string,
   input: UpdateWikiPageInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createWikiRepository(supabase);
 

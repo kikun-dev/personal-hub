@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { redirect } from "next/navigation";
 import { EventForm } from "@/components/admin/EventForm";
 import { getEventFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -6,6 +7,7 @@ import type { CreateEventInput } from "@/types/event";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewEventPage() {
+  await requireOrbitEditor();
   const { eventTypes, groups, members } = await getEventFormMasterData();
 
   async function handleSubmit(

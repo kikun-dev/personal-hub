@@ -21,10 +21,10 @@ function peopleTiebreak(a: PersonListItem, b: PersonListItem): number {
 
 type PeopleBrowserProps = {
   people: PersonListItem[];
-  isAdmin: boolean;
+  canEditContent: boolean;
 };
 
-export function PeopleBrowser({ people, isAdmin }: PeopleBrowserProps) {
+export function PeopleBrowser({ people, canEditContent }: PeopleBrowserProps) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<PersonRole | "">("");
 
@@ -92,7 +92,7 @@ export function PeopleBrowser({ people, isAdmin }: PeopleBrowserProps) {
                 ariaSort={ariaSort("songCount")}
                 onSort={() => handleSort("songCount")}
               />
-              {isAdmin && (
+              {canEditContent && (
                 <th className="pb-2 font-medium text-foreground-secondary">操作</th>
               )}
             </tr>
@@ -127,7 +127,7 @@ export function PeopleBrowser({ people, isAdmin }: PeopleBrowserProps) {
                 <td className="py-2 pr-4 text-foreground">
                   {person.songCount}
                 </td>
-                {isAdmin && (
+                {canEditContent && (
                   <td className="py-2">
                     <TextLink
                       href={`/people/${person.id}/edit`}
