@@ -1,5 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
-import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { getLiveDetailPageData } from "@/usecases/readOrbitLiveData";
 import { getLiveFormMasterData } from "@/usecases/readOrbitAdminData";
 import { SetlistEditor } from "@/components/lives/SetlistEditor";
@@ -39,7 +40,7 @@ function toSetlistEditorItem(item: SetlistItem): SetlistEditorItemInput {
 
 export default async function SetlistEditPage({ params }: SetlistEditPageProps) {
   // 編集権限をページでも確認する。保存時は Server Action でも確認する。
-  await requireOrbitEditor();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const { id, performanceId } = await params;
   const live = await getLiveDetailPageData(id);
@@ -98,16 +99,19 @@ export default async function SetlistEditPage({ params }: SetlistEditPageProps) 
   }
 
   return (
-    <SetlistEditor
-      live={{ id: live.id, name: live.name }}
-      performanceId={performanceId}
-      performanceLabel={performanceLabel}
-      initialItems={initialItems}
-      roster={roster}
-      trackOptions={songOptions}
-      copySources={copySources}
-      onSubmit={handleSubmit}
-      resolveOriginalMembers={resolveOriginalMembersAction}
-    />
+    <div className="space-y-4">
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_live_performances" id={performanceId} />}
+      <SetlistEditor
+        live={{ id: live.id, name: live.name }}
+        performanceId={performanceId}
+        performanceLabel={performanceLabel}
+        initialItems={initialItems}
+        roster={roster}
+        trackOptions={songOptions}
+        copySources={copySources}
+        onSubmit={handleSubmit}
+        resolveOriginalMembers={resolveOriginalMembersAction}
+      />
+    </div>
   );
 }

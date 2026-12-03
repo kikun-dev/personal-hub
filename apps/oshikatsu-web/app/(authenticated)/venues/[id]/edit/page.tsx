@@ -1,3 +1,4 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createVenueRepository } from "@/repositories/venueRepository";
@@ -62,6 +63,7 @@ export default async function EditVenuePage({ params }: EditVenuePageProps) {
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_venues" id={id} />}
       <VenueForm mode="edit" initialValues={initialValues} onSubmit={handleSubmit} />
     </div>
   );

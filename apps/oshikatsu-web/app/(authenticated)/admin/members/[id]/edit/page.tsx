@@ -1,6 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createMemberRepository } from "@/repositories/memberRepository";
 import { getMember } from "@/usecases/getMember";
 import { MemberForm } from "@/components/admin/MemberForm";
@@ -17,9 +17,8 @@ type EditMemberPageProps = {
 export default async function EditMemberPage({
   params,
 }: EditMemberPageProps) {
-  const { isAdmin } = await requireOrbitEditorSession();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
 
   const [member, { groups }] = await Promise.all([
     getMember(createMemberRepository(supabase), id),
@@ -95,6 +94,7 @@ export default async function EditMemberPage({
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_members" id={id} />}
       <MemberForm
         mode="edit"
         initialValues={initialValues}
