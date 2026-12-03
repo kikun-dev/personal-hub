@@ -165,6 +165,9 @@ household-web と同パターン。Repository に `userId` パラメータなし
 - 反映は非同期のため、対象項目の楽曲変更・手動編集は進行中の操作をキャンセルする。保存と反映は相互に排他とし、requestId が一致しない応答は常に破棄する（`usecases/originalMemberOperation.ts`）
 
 ### 主要DBテーブル（`orbit_` プレフィクス）
+
+既存41テーブルの `created_by` / `updated_by` は DB トリガーが認証主体の UUID を記録する。既存行の操作者は NULL のまま移行する。認証主体がない場合は今回の操作者を NULL とし、記録済みの作成者はアカウントが削除されても保持する。
+
 - `orbit_groups` — グループ（successor_id で改名関係）
 - `orbit_members` / `orbit_member_groups` / `orbit_member_sns` — メンバープロフィール、所属履歴、SNS
 - `orbit_group_penlight_colors` — グループ別サイリウム色候補
