@@ -122,6 +122,7 @@ export type SetlistFormationRow = {
 };
 
 export type SetlistItem = {
+  id: string;
   itemType: SetlistItemType;
   trackId: string | null;
   trackTitle: string | null;
@@ -229,6 +230,7 @@ export type SetlistEditorFormationRowInput = {
   memberIds: string[];
 };
 export type SetlistEditorItemInput = {
+  id?: string;
   itemType: SetlistItemType;
   trackId: string;
   note: string;

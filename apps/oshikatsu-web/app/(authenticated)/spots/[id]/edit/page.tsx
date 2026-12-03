@@ -28,6 +28,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
     googlePlaceId: spot.googlePlaceId ?? "",
     googleMapsUrl: spot.googleMapsUrl ?? "",
     appearances: spot.appearances.map((appearance) => ({
+      id: appearance.id,
       sourceType: appearance.sourceType,
       groupId: appearance.groupId ?? "",
       trackId: appearance.trackId ?? "",
@@ -40,6 +41,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
       memberIds: appearance.members.map((member) => member.id),
     })),
     photos: spot.photos.map((photo) => ({
+      id: photo.id,
       imagePath: photo.imagePath,
       caption: photo.caption ?? "",
     })),

@@ -93,6 +93,21 @@ describe("validateSpot", () => {
     });
   });
 
+  it("出来事や写真の ID が不正または重複している場合、ValidationErrorを返す", () => {
+    const errors = validateSpot(
+      makeInput({
+        appearances: [makeAppearance({ id: "invalid-id" })],
+        photos: [
+          { id: GROUP_ID, imagePath: "spots/a.jpg", caption: "" },
+          { id: GROUP_ID, imagePath: "spots/b.jpg", caption: "" },
+        ],
+      })
+    );
+
+    expect(errors).toContainEqual({ field: "_form", message: "出来事の指定が正しくありません" });
+    expect(errors).toContainEqual({ field: "_form", message: "写真の指定が正しくありません" });
+  });
+
   it("正常な入力の場合、ValidationErrorは空配列になる", () => {
     const errors = validateSpot(makeInput());
 

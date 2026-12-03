@@ -73,6 +73,7 @@ export function toSubmitValues(values: FormValues): CreateMemberInput {
       graduatedAt: group.graduatedAt,
     })),
     sns: values.sns.map((sns) => ({
+      ...(sns.id === undefined ? {} : { id: sns.id }),
       snsType: sns.snsType,
       displayName: sns.displayName,
       url: sns.url,

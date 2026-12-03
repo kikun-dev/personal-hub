@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreateSpotInput } from "@/types/spot";
-import { getDefaultValues, toFormValues } from "@/components/admin/spot/spotFormValues";
+import { getDefaultValues, toFormValues, toSubmitValues } from "@/components/admin/spot/spotFormValues";
 
 // #443: 写真（photos）も toFormValues でキーを振るため、同じ契約で固定する。
 function makeInput(overrides: Partial<CreateSpotInput> = {}): CreateSpotInput {
@@ -66,5 +66,19 @@ describe("spotFormValues の初期キー", () => {
     ];
 
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe("spotFormValues の送信値", () => {
+  it("既存の出来事と写真の ID を維持し、新規行に ID を割り当てない", () => {
+    const input = makeInput();
+    const [appearance] = input.appearances;
+    const [firstPhoto, secondPhoto] = input.photos;
+    const editInput = makeInput({
+      appearances: [{ ...appearance, id: "11111111-1111-1111-1111-111111111111" }],
+      photos: [{ ...firstPhoto, id: "22222222-2222-2222-2222-222222222222" }, secondPhoto],
+    });
+
+    expect(toSubmitValues(toFormValues(editInput))).toEqual(editInput);
   });
 });

@@ -64,6 +64,7 @@ export function toSubmitValues(values: FormValues): CreateSpotInput {
   return {
     ...values,
     appearances: values.appearances.map((appearance) => ({
+      id: appearance.id,
       sourceType: appearance.sourceType,
       groupId: appearance.groupId,
       trackId: appearance.trackId,
@@ -76,6 +77,7 @@ export function toSubmitValues(values: FormValues): CreateSpotInput {
       memberIds: appearance.memberIds,
     })),
     photos: values.photos.map((photo) => ({
+      id: photo.id,
       imagePath: photo.imagePath,
       caption: photo.caption,
     })),

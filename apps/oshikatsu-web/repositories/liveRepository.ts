@@ -38,6 +38,7 @@ const DETAIL_SELECT = `
     orbit_venues(name, prefecture),
     orbit_live_performance_absences(member_id, note, orbit_members(name_ja)),
     orbit_setlist_items(
+      id,
       position,
       item_type,
       track_id,
@@ -135,6 +136,7 @@ function mapPerformance(row: PerformanceRow): Live["performances"][number] {
     })),
     setlistItems: row.orbit_setlist_items
       .map((item) => ({
+        id: item.id,
         itemType: isSetlistItemType(item.item_type) ? item.item_type : "other",
         trackId: item.track_id,
         trackTitle: item.orbit_tracks?.title ?? null,
@@ -244,6 +246,7 @@ function toSetlistPayload(input: ReplaceSetlistInput) {
     items: input.items.map((item) => {
       const isSong = item.itemType === "song";
       return {
+        id: item.id ?? null,
         item_type: item.itemType,
         track_id: isSong ? item.trackId || null : null,
         // song_title は登録曲必須化により書き込まない（#422）

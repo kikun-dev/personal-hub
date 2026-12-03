@@ -124,6 +124,7 @@ export type SpotListItem = {
 };
 
 export type CreateSpotAppearanceInput = {
+  id?: string;
   sourceType: string;
   groupId: string;
   trackId: string;
@@ -140,6 +141,7 @@ export type CreateSpotAppearanceInput = {
 // アップロード済みの画像（object path）+ キャプション。sort_order は配列順から導出するため
 // 入力型には含めない（appearances と同様の方針）。
 export type CreateSpotPhotoInput = {
+  id?: string;
   imagePath: string;
   caption: string;
 };

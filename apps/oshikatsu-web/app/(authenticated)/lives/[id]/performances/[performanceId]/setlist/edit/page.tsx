@@ -19,6 +19,7 @@ type SetlistEditPageProps = {
 // （getLiveDetailPageData）から該当公演を取り出し、SetlistEditorItemInput へ変換して渡す。
 function toSetlistEditorItem(item: SetlistItem): SetlistEditorItemInput {
   return {
+    id: item.id,
     itemType: item.itemType,
     trackId: item.trackId ?? "",
     note: item.note ?? "",

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { ChangeEvent } from "react";
 import { Input } from "@/components/ui/Input";
+import type { CreateSpotPhotoInput } from "@/types/spot";
 import {
   SPOT_PHOTO_ALLOWED_MIME_TYPES,
   SPOT_PHOTO_MAX_BYTES,
@@ -10,11 +11,7 @@ import {
   resolveSpotPhotoSrc,
 } from "@/lib/spotPhoto";
 
-export type FormSpotPhoto = {
-  _key: string;
-  imagePath: string;
-  caption: string;
-};
+export type FormSpotPhoto = CreateSpotPhotoInput & { _key: string };
 
 type SpotPhotosSectionProps = {
   photos: FormSpotPhoto[];

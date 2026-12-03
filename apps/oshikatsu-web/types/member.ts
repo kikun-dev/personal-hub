@@ -127,6 +127,7 @@ export type CreateMemberGroupInput = {
 };
 
 export type CreateMemberSnsInput = {
+  id?: string;
   snsType: SnsType;
   displayName: string;
   url: string;

@@ -53,6 +53,7 @@ export default async function EditMemberPage({
       graduatedAt: g.graduatedAt ?? "",
     })),
     sns: member.sns.map((sns) => ({
+      id: sns.id,
       snsType: sns.snsType,
       displayName: sns.displayName,
       url: sns.url,
