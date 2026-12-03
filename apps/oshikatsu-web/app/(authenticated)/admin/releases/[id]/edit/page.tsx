@@ -43,6 +43,7 @@ export default async function EditReleasePage({
       isHiatus: position.isHiatus,
     })),
     bonusVideos: release.bonusVideos.map((bonus) => ({
+      id: bonus.id,
       edition: bonus.edition,
       title: bonus.title,
       description: bonus.description ?? "",

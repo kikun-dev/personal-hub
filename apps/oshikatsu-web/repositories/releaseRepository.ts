@@ -1,5 +1,4 @@
-import type { TypedSupabaseClient } from "@personal-hub/supabase";
-import type { SelectionTier, MemberSelectionPosition } from "@/types/release";
+import type { CreateReleaseInput, SelectionTier, MemberSelectionPosition } from "@/types/release";
 import type { ReleaseRepository } from "@/types/repositories";
 import type { OrbitReadClient } from "@/types/orbitReadClient";
 import { RepositoryError } from "@/types/errors";
@@ -23,6 +22,25 @@ import {
   toBonusVideoRpcInput,
 } from "./releaseMapper";
 import { buildCalendarDateRangeFilter } from "./calendarDateRanges";
+
+// 型生成では RPC の nullable なスカラー引数が non-null になるため、
+// 呼び出しはこの実ペイロードを asWritableClient に渡す。
+function buildReleaseSaveArgs(id: string | null, input: CreateReleaseInput) {
+  return {
+    p_release_id: id,
+    p_title: input.title.trim(),
+    p_group_id: input.groupId,
+    p_release_type: input.releaseType,
+    p_numbering: toNumbering(input.releaseType, input.numbering),
+    p_release_date: input.releaseDate || null,
+    p_artwork_path: input.artworkPath || null,
+    p_artwork_person_name: input.artworkPersonName.trim() || null,
+    p_bonus_videos: toBonusVideoRpcInput(input.bonusVideos),
+    p_member_ids: input.participantMemberIds,
+    p_track_links: toTrackLinkRpcInput(input.trackLinks),
+    p_positions: toMemberPositionRpcInput(input.memberPositions),
+  };
+}
 
 const RELEASE_CALENDAR_SELECT = "id, title, release_date" as const;
 
@@ -659,26 +677,11 @@ export function createReleaseRepository(
     },
 
     async create(input) {
-      const numbering = toNumbering(input.releaseType, input.numbering);
-
-      // 生成型上 create_release_with_relations の p_artwork_path / p_release_date /
-      // p_numbering は non-null な string/number になっているが、これは PostgREST の RPC
-      // スカラー引数の型生成が NULL 許容を反映しない既知の制約であり、関数自体は null を
-      // 受け付ける（未入力時は null で送る想定）。ペイロード側の誤りではないため、ここでは
-      // TypedSupabaseClient にせず asWritableClient の返り値（未typed）のまま呼び出す。
       const writable = asWritableClient(supabase);
-      const { data: releaseId, error: rpcError } = await writable.rpc("create_release_with_relations", {
-        p_title: input.title.trim(),
-        p_group_id: input.groupId,
-        p_release_type: input.releaseType,
-        p_numbering: numbering,
-        p_release_date: input.releaseDate || null,
-        p_artwork_path: input.artworkPath || null,
-        p_artwork_person_name: input.artworkPersonName.trim() || null,
-        p_bonus_videos: toBonusVideoRpcInput(input.bonusVideos),
-        p_member_ids: input.participantMemberIds,
-        p_track_links: toTrackLinkRpcInput(input.trackLinks),
-      });
+      const { data: releaseId, error: rpcError } = await writable.rpc(
+        "save_orbit_release",
+        buildReleaseSaveArgs(null, input)
+      );
 
       if (rpcError) {
         throw new RepositoryError("リリースの作成に失敗しました", rpcError);
@@ -686,20 +689,6 @@ export function createReleaseRepository(
 
       if (typeof releaseId !== "string") {
         throw new RepositoryError("作成したリリースIDの取得に失敗しました", null);
-      }
-
-      // set_release_member_positions は p_release_id（非null文字列）/ p_positions（Json）
-      // とも実ペイロードと不一致が無いため、typed client で呼び出す。
-      const positionsClient: TypedSupabaseClient = asWritableClient(supabase);
-      const { error: positionsError } = await positionsClient.rpc(
-        "set_release_member_positions",
-        {
-          p_release_id: releaseId,
-          p_positions: toMemberPositionRpcInput(input.memberPositions),
-        }
-      );
-      if (positionsError) {
-        throw new RepositoryError("選抜ポジションの保存に失敗しました", positionsError);
       }
 
       const created = await this.findById(releaseId);
@@ -715,40 +704,14 @@ export function createReleaseRepository(
         throw new RepositoryError("更新対象のリリースが見つかりません", null);
       }
 
-      const numbering = toNumbering(input.releaseType, input.numbering);
-
-      // update_release_with_relations も create 同様、p_artwork_path / p_release_date /
-      // p_numbering の NULL 許容が生成型に反映されない既知の制約があるため未typedのまま
-      // 呼び出す。
       const writable = asWritableClient(supabase);
-      const { error: rpcError } = await writable.rpc("update_release_with_relations", {
-        p_release_id: id,
-        p_title: input.title.trim(),
-        p_group_id: input.groupId,
-        p_release_type: input.releaseType,
-        p_numbering: numbering,
-        p_release_date: input.releaseDate || null,
-        p_artwork_path: input.artworkPath || null,
-        p_artwork_person_name: input.artworkPersonName.trim() || null,
-        p_bonus_videos: toBonusVideoRpcInput(input.bonusVideos),
-        p_member_ids: input.participantMemberIds,
-        p_track_links: toTrackLinkRpcInput(input.trackLinks),
-      });
+      const { error: rpcError } = await writable.rpc(
+        "save_orbit_release",
+        buildReleaseSaveArgs(id, input)
+      );
 
       if (rpcError) {
         throw new RepositoryError("リリースの更新に失敗しました", rpcError);
-      }
-
-      const positionsClient: TypedSupabaseClient = asWritableClient(supabase);
-      const { error: positionsError } = await positionsClient.rpc(
-        "set_release_member_positions",
-        {
-          p_release_id: id,
-          p_positions: toMemberPositionRpcInput(input.memberPositions),
-        }
-      );
-      if (positionsError) {
-        throw new RepositoryError("選抜ポジションの保存に失敗しました", positionsError);
       }
 
       const updated = await this.findById(id);

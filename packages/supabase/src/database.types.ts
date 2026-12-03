@@ -2251,6 +2251,23 @@ export type Database = {
         Args: { p_payload: Json; p_performance_id: string }
         Returns: undefined
       }
+      save_orbit_release: {
+        Args: {
+          p_artwork_path: string
+          p_artwork_person_name: string
+          p_bonus_videos: Json
+          p_group_id: string
+          p_member_ids: string[]
+          p_numbering: number
+          p_positions: Json
+          p_release_date: string
+          p_release_id: string
+          p_release_type: string
+          p_title: string
+          p_track_links: Json
+        }
+        Returns: string
+      }
       set_release_member_positions: {
         Args: { p_positions: Json; p_release_id: string }
         Returns: undefined

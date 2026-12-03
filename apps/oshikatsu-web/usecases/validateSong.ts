@@ -5,7 +5,7 @@ import type {
 } from "@/types/song";
 import { SONG_VIDEO_TYPE_LABELS, SONG_VIDEO_TYPES, isSongLabel } from "@/types/song";
 import type { ValidationError } from "@/types/errors";
-import { isValidDateString, isValidHttpUrl } from "@/lib/validation";
+import { isValidDateString, isValidHttpUrl, isValidUuid } from "@/lib/validation";
 import { isTrackCostumeImagePath } from "@/lib/releaseImage";
 import { splitCreditNames } from "@/lib/songCredits";
 
@@ -15,6 +15,15 @@ const CREDIT_ROLE_FIELDS: Array<{ role: SongCreditRole; field: keyof CreateSongI
   { role: "arrangement", field: "arrangementPeople" },
   { role: "choreography", field: "choreographyPeople" },
 ];
+
+function validateRelatedRowId(id: unknown, ids: Set<string>): boolean {
+  if (id == null) return true;
+  if (typeof id !== "string" || !isValidUuid(id)) return false;
+  const normalizedId = id.toLowerCase();
+  if (ids.has(normalizedId)) return false;
+  ids.add(normalizedId);
+  return true;
+}
 
 function validateRelatedVideo(
   errors: ValidationError[],
@@ -317,12 +326,22 @@ export function validateSong(
     }
   }
 
+  const videoIds = new Set<string>();
   for (const type of SONG_VIDEO_TYPES) {
-    validateRelatedVideo(errors, type, input.videos[type]);
+    const video = input.videos[type];
+    if (!validateRelatedRowId(video.id, videoIds)) {
+      errors.push({ field: `videos.${type}.url`, message: "関連動画のIDが不正か、重複しています" });
+    }
+    validateRelatedVideo(errors, type, video);
   }
 
+  const costumeIds = new Set<string>();
   for (let i = 0; i < input.costumes.length; i++) {
     const costume = input.costumes[i];
+
+    if (!validateRelatedRowId(costume.id, costumeIds)) {
+      errors.push({ field: `costumes.${i}.imagePath`, message: "衣装のIDが不正か、重複しています" });
+    }
 
     if (!costume.stylistName.trim()) {
       errors.push({

@@ -286,11 +286,13 @@ export function toNumbering(
 export function toBonusVideoRpcInput(
   bonusVideos: CreateReleaseInput["bonusVideos"]
 ): Array<{
+  id?: string | null;
   edition: string;
   title: string;
   description: string | null;
 }> {
   return bonusVideos.map((bonus) => ({
+    id: bonus.id,
     edition: bonus.edition.trim(),
     title: bonus.title.trim(),
     description: bonus.description.trim() || null,

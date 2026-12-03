@@ -24,6 +24,7 @@ function getVideoInitialValue(
 ): CreateSongVideoInput {
   const video = song.videos.find((item) => item.type === type);
   return {
+    id: video?.id ?? null,
     url: video?.url ?? "",
     publishedOn: video?.publishedOn ?? "",
     memo: video?.memo ?? "",
@@ -94,6 +95,7 @@ export default async function EditSongPage({
       call: getVideoInitialValue(song, "call"),
     },
     costumes: song.costumes.map((costume) => ({
+      id: costume.id,
       stylistName: costume.stylistName,
       imagePath: costume.imagePath,
       note: costume.note ?? "",

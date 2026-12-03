@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreateSongInput } from "@/types/song";
-import { getDefaultValues, toFormValues } from "@/components/admin/song/songFormValues";
+import { getDefaultValues, toFormValues, toSubmitValues } from "@/components/admin/song/songFormValues";
 
 /**
  * #443: 初期値ビルダは SSR と client hydration の両方で実行されるため、
@@ -81,5 +81,27 @@ describe("songFormValues の初期キー", () => {
     const input = makeInput({ releaseLinks: [], formationRows: [], costumes: [] });
 
     expect(toFormValues(input)).toEqual(toFormValues(input));
+  });
+});
+
+
+describe("既存の関連行の送信", () => {
+  it("動画・衣装を編集しても既存IDを送信し、新規衣装にはnullを送信する", () => {
+    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const input = makeInput({
+      costumes: [
+        { id, stylistName: "担当", imagePath: "costumes/existing.png", note: "変更後" },
+        { stylistName: "担当", imagePath: "costumes/new.png", note: "" },
+      ],
+      videos: {
+        dance_practice: { url: "", publishedOn: "", memo: "" },
+        call: { id, url: "https://example.test/updated", publishedOn: "", memo: "" },
+      },
+    });
+
+    const output = toSubmitValues(toFormValues(input), "櫻坂46", false);
+
+    expect(output.costumes.map((costume) => costume.id)).toEqual([id, null]);
+    expect(output.videos.call).toEqual(input.videos.call);
   });
 });

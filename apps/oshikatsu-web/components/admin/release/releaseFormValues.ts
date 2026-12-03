@@ -17,7 +17,7 @@ export type FormValues = Omit<CreateReleaseInput, "bonusVideos" | "trackLinks"> 
 };
 
 export function withBonusKey(input: CreateReleaseBonusVideoInput): FormBonusVideo {
-  return withGeneratedKey(input);
+  return withGeneratedKey({ ...input, id: null });
 }
 
 export function withTrackKey(input: CreateReleaseTrackLinkInput): FormTrackLink {
@@ -85,6 +85,7 @@ export function toSubmitValues(
             .filter((position) => position.isFrontSpecial || position.isHiatus)
         : [],
     bonusVideos: input.bonusVideos.map((bonus) => ({
+      id: bonus.id,
       edition: bonus.edition,
       title: bonus.title,
       description: bonus.description,

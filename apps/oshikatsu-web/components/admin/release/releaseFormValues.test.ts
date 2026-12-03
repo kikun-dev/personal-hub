@@ -3,6 +3,8 @@ import type { CreateReleaseInput } from "@/types/release";
 import {
   getDefaultValues,
   toFormValues,
+  toSubmitValues,
+  withBonusKey,
 } from "@/components/admin/release/releaseFormValues";
 
 // #443: 初期値ビルダは SSR / hydration の両方で走るため決定的である必要がある。
@@ -46,6 +48,19 @@ describe("releaseFormValues の初期キー", () => {
       "initial-bonus-1",
     ]);
     expect(values.trackLinks.map((link) => link._key)).toEqual(["initial-track-0"]);
+  });
+
+  it("編集した特典映像のIDと新規映像のnullを送る", () => {
+    const id = "b5000000-0000-4000-8000-000000000001";
+    const edited = toFormValues(makeInput({
+      bonusVideos: [{ id, edition: "A", title: "編集後", description: "" }],
+    }));
+    edited.bonusVideos.push(withBonusKey({ edition: "B", title: "新規", description: "" }));
+
+    expect(toSubmitValues(edited, false).bonusVideos).toEqual([
+      { id, edition: "A", title: "編集後", description: "" },
+      { id: null, edition: "B", title: "新規", description: "" },
+    ]);
   });
 
   it("異なる配列のキーが重複しない", () => {
