@@ -156,22 +156,44 @@ test.describe("入力代行 editor の権限", () => {
       await page.goto("/admin");
       await page.getByRole("link", { name: /操作履歴/ }).click();
       await expect(page.getByRole("heading", { name: "操作履歴", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "管理に戻る" })).toHaveCount(0);
+      await expect(page.getByText("時刻は日本時間です。", { exact: false })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "解除" })).toHaveCSS("text-decoration-line", "none");
       await page.getByRole("combobox", { name: "操作者", exact: true }).selectOption({ label: actorName });
       await page.getByRole("combobox", { name: "対象データ種別" }).selectOption({ label: "制作陣" });
       await page.getByRole("button", { name: "絞り込む" }).click();
       await page.getByRole("link", { name: "次のページ" }).click();
       await expect(page.getByRole("navigation", { name: "操作履歴のページ切り替え" })).toContainText("2 ページ");
       await page.getByRole("combobox", { name: "操作種別" }).selectOption({ label: "更新" });
-      await page.getByRole("button", { name: "絞り込む" }).click();
+      const filteredRequest = (url: URL) => url.pathname === "/admin/audit-logs" && url.searchParams.get("operation") === "UPDATE";
+      const { promise: waitForResults, resolve: releaseResults } = Promise.withResolvers<void>();
+      await page.route(filteredRequest, async (route) => {
+        await waitForResults;
+        await route.continue();
+      });
+      try {
+        await page.getByRole("button", { name: "絞り込む" }).click();
+        await expect(page.getByRole("button", { name: "絞り込み中" })).toBeDisabled();
+        await expect(page.getByRole("button", { name: "絞り込み中" })).toHaveAttribute("aria-busy", "true");
+      } finally {
+        releaseResults();
+      }
+      await expect(page.getByRole("button", { name: "絞り込む" })).toBeEnabled();
+      await page.unroute(filteredRequest);
       await expect(page.getByRole("region", { name: "履歴一覧" }).getByRole("list").first().locator(":scope > li").filter({ hasText: revisedName })).toHaveCount(1);
       await expect(page.getByRole("main")).not.toContainText(editor.userId);
       await testInfo.attach("audit-history", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
       await page.getByRole("link", { name: /変更内容を見る/ }).click();
+      await expect(page.getByRole("link", { name: "操作履歴に戻る" })).toHaveCSS("text-decoration-line", "none");
       await expect(page.getByText(originalName, { exact: true })).toBeVisible();
       await expect(page.getByText(revisedName, { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: `${revisedName}を編集` })).toHaveAttribute("href", `/people/${created.id}/edit`);
       await testInfo.attach("audit-difference", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
       const detailPath = new URL(page.url()).pathname;
+      await page.getByRole("link", { name: "操作履歴に戻る" }).click();
+      await expect(page.getByRole("combobox", { name: "操作種別" })).toHaveValue("UPDATE");
+      await page.getByRole("link", { name: "解除" }).click();
+      await expect(page.getByRole("combobox", { name: "操作種別" })).toHaveValue("");
 
       await signInAs("editor");
       await page.goto(detailPath);

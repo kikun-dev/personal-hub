@@ -1,11 +1,11 @@
-import { Button } from "@/components/ui/Button";
 import { PendingLink } from "@/components/ui/PendingLink";
+import { auditLinkClass } from "./auditLinkStyles";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { auditOperationLabels, auditTableLabels, parseAuditSearch, type AuditSearchParams } from "@/usecases/auditLogFilters";
+import { parseAuditSearch, type AuditSearchParams } from "@/usecases/auditLogFilters";
 import { getAuditHistory } from "@/usecases/auditLogUsecase";
-import { AuditEntryTargets, AuditEntryTime, AuditEntryTitle, auditLinkClass, auditPath, auditUrl } from "./auditDisplay";
+import { AuditEntryTargets, AuditEntryTime, AuditEntryTitle, auditPath, auditUrl } from "./auditDisplay";
 
-const fieldClass = "min-h-10 w-full min-w-0 rounded-lg border border-border-strong bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+import { AuditFilterForm } from "./AuditFilterForm";
 
 export default async function AuditHistoryPage({ searchParams }: { searchParams: Promise<AuditSearchParams> }) {
   const db = await requireAdmin();
@@ -14,55 +14,16 @@ export default async function AuditHistoryPage({ searchParams }: { searchParams:
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <header className="space-y-1">
-        <PendingLink href="/admin" feedback="global" className={`${auditLinkClass} text-sm`}>管理に戻る</PendingLink>
         <h1 className="text-xl font-bold">操作履歴</h1>
-        <p className="text-sm text-foreground-secondary">直近30日間の共有データの変更を確認できます。時刻は日本時間です。</p>
+        <p className="text-sm text-foreground-secondary">直近30日間の共有データの変更を確認できます。</p>
       </header>
 
-      <form action={auditPath} method="get" aria-label="履歴の絞り込み" className="space-y-4 rounded-lg border border-border-subtle p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="min-w-0 space-y-1 text-sm font-medium">
-            <span>操作者</span>
-            <select name="actor" defaultValue={filters.actor} className={fieldClass}>
-              <option value="">すべて</option>
-              <option value="unknown">操作者不明</option>
-              {filters.actor && filters.actor !== "unknown" && !actorOptions.some(({ id }) => id === filters.actor) && (
-                <option value={filters.actor}>選択した操作者</option>
-              )}
-              {actorOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>
-          <label className="min-w-0 space-y-1 text-sm font-medium">
-            <span>操作種別</span>
-            <select name="operation" defaultValue={filters.operation} className={fieldClass}>
-              <option value="">すべて</option>
-              {Object.entries(auditOperationLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <label className="min-w-0 space-y-1 text-sm font-medium">
-            <span>対象データ種別</span>
-            <select name="table" defaultValue={filters.table} className={fieldClass}>
-              <option value="">すべて</option>
-              {Object.entries(auditTableLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="min-w-0 space-y-1 text-sm font-medium">
-            <span>開始日</span>
-            <input type="date" name="start" defaultValue={filters.start} className={fieldClass} />
-          </label>
-          <label className="min-w-0 space-y-1 text-sm font-medium">
-            <span>終了日</span>
-            <input type="date" name="end" defaultValue={filters.end} className={fieldClass} />
-          </label>
-          <div className="flex items-center gap-4">
-            <Button type="submit">絞り込む</Button>
-            <PendingLink href={auditPath} feedback="global" className={`${auditLinkClass} text-sm`}>解除</PendingLink>
-          </div>
-        </div>
-        {filters.invalidPeriod && <p role="alert" className="text-sm text-danger-text">開始日と終了日を確認してください。開始日は終了日以前に指定できます。</p>}
-      </form>
+      <AuditFilterForm
+        key={auditUrl(auditPath, filters)}
+        action={auditPath}
+        filters={filters}
+        actorOptions={actorOptions}
+      />
 
       <section aria-label="履歴一覧">
         {rows.length ? (
@@ -78,7 +39,7 @@ export default async function AuditHistoryPage({ searchParams }: { searchParams:
                   <AuditEntryTargets targets={row.targets} />
                   {row.relatedMember && <p className="break-words text-sm">参加メンバー　{row.relatedMember}</p>}
                 </div>
-                <PendingLink href={auditUrl(`${auditPath}/${row.id}`, filters)} feedback="global" prefetch={false} className={`${auditLinkClass} w-fit text-sm`}>
+                <PendingLink href={auditUrl(`${auditPath}/${row.id}`, filters)} feedback="global" prefetch={false} className={`${auditLinkClass} w-fit`}>
                   変更内容を見る<span className="sr-only">（<AuditEntryTitle entry={row} />、<AuditEntryTime value={row.occurredAt} />）</span>
                 </PendingLink>
               </li>

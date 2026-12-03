@@ -1,9 +1,9 @@
 import { PendingLink } from "@/components/ui/PendingLink";
+import { auditLinkClass } from "./auditLinkStyles";
 import { auditOperationLabel, auditTableLabel, type AuditFilters } from "@/usecases/auditLogFilters";
 import { formatAuditTime, type getAuditDetail } from "@/usecases/auditLogUsecase";
 
 export const auditPath = "/admin/audit-logs";
-export const auditLinkClass = "inline-flex min-h-8 items-center rounded-sm font-medium underline underline-offset-4";
 
 type AuditEntry = NonNullable<Awaited<ReturnType<typeof getAuditDetail>>>;
 

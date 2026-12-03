@@ -1,8 +1,9 @@
 import { PendingLink } from "@/components/ui/PendingLink";
+import { auditLinkClass } from "../auditLinkStyles";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { parseAuditId, parseAuditSearch, type AuditSearchParams } from "@/usecases/auditLogFilters";
 import { getAuditDetail } from "@/usecases/auditLogUsecase";
-import { AuditEntryTargets, AuditEntryTime, AuditEntryTitle, auditLinkClass, auditPath, auditUrl } from "../auditDisplay";
+import { AuditEntryTargets, AuditEntryTime, AuditEntryTitle, auditPath, auditUrl } from "../auditDisplay";
 
 export default async function AuditDetailPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -15,7 +16,7 @@ export default async function AuditDetailPage({ params, searchParams }: {
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <header className="space-y-1">
-        <PendingLink href={auditUrl(auditPath, filters)} feedback="global" className={`${auditLinkClass} text-sm`}>操作履歴に戻る</PendingLink>
+        <PendingLink href={auditUrl(auditPath, filters)} feedback="global" className={`${auditLinkClass} mb-2`}>操作履歴に戻る</PendingLink>
         <h1 className="text-xl font-bold">{entry ? <AuditEntryTitle entry={entry} /> : "操作履歴が見つかりません"}</h1>
         {entry && <p className="break-words text-sm text-foreground-secondary"><AuditEntryTime value={entry.occurredAt} /> · {entry.actor}</p>}
       </header>
