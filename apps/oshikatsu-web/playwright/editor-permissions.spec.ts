@@ -39,6 +39,7 @@ test.describe("入力代行 editor の権限", () => {
     const revisedName = `Editor E2E 更新済み ${idSuffix}`;
     const actorName = `入力代行 ${idSuffix.slice(0, 8)}`;
     const paginationPrefix = `Audit page ${idSuffix}`;
+    const releaseTitle = `Audit release ${idSuffix}`;
     const eventTitle = `Editor E2E event ${idSuffix}`;
     const imagePath = `members/${idSuffix}/editor-test.png`;
     const png = Buffer.from(
@@ -180,6 +181,34 @@ test.describe("入力代行 editor の権限", () => {
       await page.getByRole("link", { name: /変更内容を見る/ }).click();
       await expect(page.getByRole("link", { name: `${eventTitle}を編集` })).toHaveAttribute("href", `/admin/events/${event.data}/edit`);
 
+      const [releaseGroup, releaseMember] = await Promise.all([
+        admin.client.from("orbit_groups").select("id,name_ja").eq("is_catchall", false).limit(1).single(),
+        admin.client.from("orbit_members").select("id,name_ja").limit(1).single(),
+      ]);
+      if (releaseGroup.error) throw releaseGroup.error;
+      if (releaseMember.error) throw releaseMember.error;
+      const release = await admin.client.from("orbit_releases").insert({
+        group_id: releaseGroup.data.id, title: releaseTitle, release_type: "single", numbering: 497,
+      }).select("id").single();
+      if (release.error) throw release.error;
+      const memberLink = await admin.client.from("orbit_release_members").insert({
+        release_id: release.data.id, member_id: releaseMember.data.id,
+      });
+      if (memberLink.error) throw memberLink.error;
+
+      await page.goto(`/admin/audit-logs?actor=${admin.userId}&table=orbit_releases`);
+      await page.getByRole("link", { name: /変更内容を見る/ }).click();
+      await expect(page.getByRole("heading", { name: "グループ", exact: true })).toBeVisible();
+      await expect(page.getByText(releaseGroup.data.name_ja, { exact: true })).toBeVisible();
+      await expect(page.getByText("シングル", { exact: true })).toBeVisible();
+      await expect(page.getByRole("main")).not.toContainText(releaseGroup.data.id);
+
+      await page.goto(`/admin/audit-logs?actor=${admin.userId}&table=orbit_release_members`);
+      await expect(page.getByText(`参加メンバー　${releaseMember.data.name_ja}`)).toBeVisible();
+      await page.getByRole("link", { name: /変更内容を見る/ }).click();
+      await expect(page.getByText(releaseMember.data.name_ja, { exact: true })).toBeVisible();
+      await expect(page.getByRole("main")).not.toContainText(releaseMember.data.id);
+
       const removed = await service.auth.admin.deleteUser(editor.userId);
       expect(removed.error).toBeNull();
       await page.goto(detailPath);
@@ -194,6 +223,7 @@ test.describe("入力代行 editor の権限", () => {
         service.from("orbit_people").delete().in("display_name", [originalName, revisedName]),
         service.from("orbit_people").delete().like("display_name", `${paginationPrefix}%`),
         service.from("orbit_events").delete().eq("title", eventTitle),
+        service.from("orbit_releases").delete().eq("title", releaseTitle),
         service.storage.from("member-images").remove([imagePath]),
       ]);
       await Promise.all(userIds.map((id) => service.auth.admin.deleteUser(id)));

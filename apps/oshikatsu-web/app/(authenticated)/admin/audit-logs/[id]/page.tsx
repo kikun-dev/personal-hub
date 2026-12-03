@@ -29,10 +29,11 @@ export default async function AuditDetailPage({ params, searchParams }: {
           )}
           <section aria-labelledby="audit-changes-heading" className="space-y-2">
             <h2 id="audit-changes-heading" className="text-base font-semibold">変更項目</h2>
+            {entry.usesCurrentNames && <p className="text-sm text-foreground-secondary">参照先は現在の名前で表示しています。</p>}
             <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-              {entry.changes.map(({ field, before, after }) => (
+              {entry.changes.map(({ field, label, before, after }) => (
                 <li key={field} className="grid gap-2 px-2 py-3 text-sm sm:grid-cols-[minmax(8rem,1fr)_3fr]">
-                  <h3 className="min-w-0 break-words font-medium">{field}</h3>
+                  <h3 className="min-w-0 break-words font-medium">{label}</h3>
                   <dl className="grid min-w-0 gap-2 sm:grid-cols-2 sm:gap-4">
                     <div className="min-w-0">
                       <dt className="text-xs text-foreground-secondary">変更前</dt>

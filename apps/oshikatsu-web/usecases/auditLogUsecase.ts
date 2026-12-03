@@ -8,11 +8,12 @@ import {
   readRecordAttribution,
   type AuditEntityTable,
   type AuditLogSummary,
+  type AuditListRow,
 } from "@/repositories/auditLogRepository";
 import { AUDIT_PAGE_SIZE, auditPeriod, auditTableLabel, isAuditUuid, type AuditFilters } from "./auditLogFilters";
 import { APP_TIME_ZONE } from "@/lib/dateParams";
 
-type EntityRef = { table: AuditEntityTable; id: string };
+import { auditChangeReferences, buildAuditChanges, type AuditEntityRef } from "./auditChanges";
 type EntityDisplay = { name: string; href: string | null };
 export type AuditAttributionTable = AuditEntityTable;
 
@@ -30,7 +31,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function entityRefs(row: AuditLogSummary): EntityRef[] {
+function entityRefs(row: AuditLogSummary): AuditEntityRef[] {
   const refs: unknown[] = Array.isArray(row.entity_refs) && row.entity_refs.length
     ? row.entity_refs
     : [{ table: row.table_name, key: row.record_key }];
@@ -61,14 +62,12 @@ function entityHref(table: AuditEntityTable, record: { id: string; slug?: string
   return prefix ? `${prefix}/${record.id}/edit` : null;
 }
 
-async function resolveEntities(db: TypedSupabaseClient, rows: AuditLogSummary[]) {
+async function resolveEntities(db: TypedSupabaseClient, refs: AuditEntityRef[]) {
   const idsByTable = new Map<AuditEntityTable, Set<string>>();
-  for (const row of rows) {
-    for (const { table, id } of entityRefs(row)) {
-      const ids = idsByTable.get(table) ?? new Set<string>();
-      ids.add(id);
-      idsByTable.set(table, ids);
-    }
+  for (const { table, id } of refs) {
+    const ids = idsByTable.get(table) ?? new Set<string>();
+    ids.add(id);
+    idsByTable.set(table, ids);
   }
 
   const entities = new Map<string, EntityDisplay>();
@@ -104,6 +103,12 @@ function auditDisplayRow(row: AuditLogSummary, names: ReadonlyMap<string, string
   };
 }
 
+function releaseMemberReference(row: AuditListRow): AuditEntityRef[] {
+  if (row.table_name !== "orbit_release_members") return [];
+  const id = row.after_member_id ?? row.before_member_id;
+  return isAuditUuid(id) ? [{ table: "orbit_members", id }] : [];
+}
+
 export async function getAuditHistory(db: TypedSupabaseClient, filters: AuditFilters) {
   const logs = filters.invalidPeriod ? [] : await listAuditLogs(db, {
     ...filters,
@@ -115,42 +120,33 @@ export async function getAuditHistory(db: TypedSupabaseClient, filters: AuditFil
   const actors = [...new Set(visible.flatMap((row) => row.actor_id ? [row.actor_id] : []))];
   const [names, entities] = await Promise.all([
     readAuditActorNames(db, actors, true),
-    resolveEntities(db, visible),
+    resolveEntities(db, visible.flatMap((row) => [...entityRefs(row), ...releaseMemberReference(row)])),
   ]);
   const actorOptions = Array.from(names, ([id, name]) => ({ id, name }))
     .sort((left, right) => left.name.localeCompare(right.name, "ja"));
 
   return {
-    rows: visible.map((row) => auditDisplayRow(row, names, entities)),
+    rows: visible.map((row) => {
+      const [reference] = releaseMemberReference(row);
+      return {
+        ...auditDisplayRow(row, names, entities),
+        relatedMember: reference ? entities.get(`${reference.table}/${reference.id}`)?.name ?? "参照先が見つかりません" : null,
+      };
+    }),
     actorOptions,
     hasNext: logs.length > AUDIT_PAGE_SIZE,
   };
 }
 
-function valueAt(snapshot: unknown, field: string): string {
-  if (!isObject(snapshot) || !Object.hasOwn(snapshot, field)) return "値の記録なし";
-  const value = snapshot[field];
-  if (value === null) return "未設定";
-  if (value === "") return "空欄";
-  return typeof value === "string" ? value : JSON.stringify(value);
-}
-
-export function buildAuditChanges(row: { changed_fields: string[]; before_data: unknown; after_data: unknown; operation: string }) {
-  return row.changed_fields.map((field) => ({
-    field,
-    before: row.operation === "INSERT" ? "—" : valueAt(row.before_data, field),
-    after: row.operation === "DELETE" ? "—" : valueAt(row.after_data, field),
-  }));
-}
-
 export async function getAuditDetail(db: TypedSupabaseClient, id: number) {
   const row = await readAuditLog(db, id);
   if (!row) return null;
+  const changeReferences = auditChangeReferences(row);
   const [names, entities] = await Promise.all([
     row.actor_id ? readAuditActorNames(db, [row.actor_id]) : Promise.resolve(new Map<string, string>()),
-    resolveEntities(db, [row]),
+    resolveEntities(db, [...entityRefs(row), ...changeReferences]),
   ]);
-  return { ...auditDisplayRow(row, names, entities), changes: buildAuditChanges(row) };
+  return { ...auditDisplayRow(row, names, entities), changes: buildAuditChanges(row, entities), usesCurrentNames: changeReferences.length > 0 };
 }
 
 export async function getRecordAttribution(db: TypedSupabaseClient, table: AuditAttributionTable, id: string) {

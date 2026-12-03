@@ -3,6 +3,8 @@ import type { Database, TypedSupabaseClient } from "@personal-hub/supabase";
 export type AuditLogRow = Database["public"]["Tables"]["orbit_audit_logs"]["Row"];
 export type AuditLogSummary = Pick<AuditLogRow, "id" | "occurred_at" | "actor_id" | "operation" | "table_name" | "record_key" | "entity_refs">;
 
+export type AuditListRow = AuditLogSummary & { before_member_id: string | null; after_member_id: string | null };
+
 export type AuditLogQuery = {
   actor: string;
   operation: string;
@@ -13,9 +15,9 @@ export type AuditLogQuery = {
   limit: number;
 };
 
-export async function listAuditLogs(db: TypedSupabaseClient, filters: AuditLogQuery): Promise<AuditLogSummary[]> {
+export async function listAuditLogs(db: TypedSupabaseClient, filters: AuditLogQuery): Promise<AuditListRow[]> {
   let query = db.from("orbit_audit_logs")
-    .select("id,occurred_at,actor_id,operation,table_name,record_key,entity_refs")
+    .select("id,occurred_at,actor_id,operation,table_name,record_key,entity_refs,before_member_id:before_data->>member_id,after_member_id:after_data->>member_id")
     .order("occurred_at", { ascending: false })
     .order("id", { ascending: false })
     .range(filters.offset, filters.offset + filters.limit - 1);

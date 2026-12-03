@@ -76,6 +76,7 @@ export default async function AuditHistoryPage({ searchParams }: { searchParams:
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium"><AuditEntryTitle entry={row} /></p>
                   <AuditEntryTargets targets={row.targets} />
+                  {row.relatedMember && <p className="break-words text-sm">参加メンバー　{row.relatedMember}</p>}
                 </div>
                 <PendingLink href={auditUrl(`${auditPath}/${row.id}`, filters)} feedback="global" prefetch={false} className={`${auditLinkClass} w-fit text-sm`}>
                   変更内容を見る<span className="sr-only">（<AuditEntryTitle entry={row} />、<AuditEntryTime value={row.occurredAt} />）</span>
