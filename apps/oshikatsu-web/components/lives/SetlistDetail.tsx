@@ -29,7 +29,7 @@ type SetlistDetailProps = {
   performance: LivePerformance;
   // 参照は admin / viewer 共通のため出し分けはしないが、セトリ0件時の空状態にのみ
   // admin 向けの予告テキストを出す（編集導線自体はPR2まで出さない）
-  isAdmin: boolean;
+  canEditContent: boolean;
 };
 
 // LiveDetail.tsx の formatScheduleTime/formatScheduleLine と同じ方針（種別ごとの
@@ -178,7 +178,7 @@ function NonSongItemRow({ item }: { item: SetlistItem }) {
   );
 }
 
-export function SetlistDetail({ live, performance, isAdmin }: SetlistDetailProps) {
+export function SetlistDetail({ live, performance, canEditContent }: SetlistDetailProps) {
   const numbered = numberSetlistItems(performance.setlistItems);
   const groups = groupBySection(numbered);
   const showHeading = shouldShowSectionHeading(groups);
@@ -196,7 +196,7 @@ export function SetlistDetail({ live, performance, isAdmin }: SetlistDetailProps
         </PendingLink>
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-foreground">セットリスト</h1>
-          {isAdmin && (
+          {canEditContent && (
             <TextLink href={editHref} className={`text-sm ${standaloneTargetClass}`}>
               編集
             </TextLink>
@@ -211,7 +211,7 @@ export function SetlistDetail({ live, performance, isAdmin }: SetlistDetailProps
       {groups.length === 0 ? (
         <div className="rounded-lg border border-border-subtle p-6 text-center text-sm text-foreground-secondary">
           <p>この公演のセットリストはまだ登録されていません。</p>
-          {isAdmin && (
+          {canEditContent && (
             <TextLink href={editHref} className={`mt-1 text-xs ${standaloneTargetClass}`}>
               セットリストを編集
             </TextLink>

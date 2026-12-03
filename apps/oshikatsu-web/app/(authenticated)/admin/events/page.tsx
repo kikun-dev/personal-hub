@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { Suspense } from "react";
 import { createClient } from "@personal-hub/supabase/server";
 import { createEventRepository } from "@/repositories/eventRepository";
@@ -16,6 +17,7 @@ type AdminEventsPageProps = {
 export default async function AdminEventsPage({
   searchParams,
 }: AdminEventsPageProps) {
+  await requireOrbitEditor();
   const params = await searchParams;
   const { year, month } = parseMonthParams(params);
 

@@ -24,8 +24,8 @@ import { findNextPerformance } from "@/usecases/performanceChronology";
 type LiveDetailProps = {
   live: Live;
   // ユーザー別データ（ADR 0009）。公演IDをキーに自分の参戦記録を持つ。未登録の公演は
-  // キーが存在しない（page.tsx で Object.fromEntries した Map をそのまま渡す）。
-  myAttendances: Record<string, LiveAttendance>;
+  // キーが存在しない。個人データの利用対象外には null を渡す。
+  myAttendances: Record<string, LiveAttendance> | null;
   // 日付+公演 context（#346）。トップの選択日から遷移した場合のみ検証済み
   // { date, performanceId }、それ以外（直接訪問・不正値・対象ライブの公演と不一致）は null。
   context: LiveDateContext | null;
@@ -127,11 +127,13 @@ function PerformanceCard({
   live,
   performance,
   attendance,
+  canUseAttendance,
   className,
 }: {
   live: Live;
   performance: LivePerformance;
   attendance: LiveAttendance | null;
+  canUseAttendance: boolean;
   className?: string;
 }) {
   // #363: card containerをrole="group"としてaccessible name（日付+時刻）を持たせるため、
@@ -181,10 +183,12 @@ function PerformanceCard({
       {/* #363レビュー指摘: 自分の参戦記録がsetlistより下に押されると視認されにくいため、
           基本情報・配信badge・休演の直後、setlistブロックより前に配置する
           （thisPerformanceSectionのAttendanceControl配置と同じ考え方） */}
-      <PerformanceAttendanceArea
-        performanceId={performance.id}
-        attendance={attendance}
-      />
+      {canUseAttendance && (
+        <PerformanceAttendanceArea
+          performanceId={performance.id}
+          attendance={attendance}
+        />
+      )}
 
       <div className="space-y-1 border-t border-border-subtle pt-3">
         <div className="flex items-baseline justify-between gap-2">
@@ -357,7 +361,8 @@ export function LiveDetail({ live, myAttendances, context }: LiveDetailProps) {
                   }`}
                   live={live}
                   performance={performance}
-                  attendance={myAttendances[performance.id] ?? null}
+                  attendance={myAttendances?.[performance.id] ?? null}
+                  canUseAttendance={myAttendances !== null}
                 />
               ))}
             </PerformanceCarousel>
@@ -458,10 +463,12 @@ export function LiveDetail({ live, myAttendances, context }: LiveDetailProps) {
             視覚的に強く見える問題があったため、基本情報・配信badge・休演の直後、
             setlistブロックより前に配置する（D5）。この公演セクションはprovider不要で
             AttendanceControlを直接mountする（fallback carouselと異なり常に1公演のみ表示） */}
-        <AttendanceControl
-          performanceId={targetPerformance.id}
-          attendance={myAttendances[targetPerformance.id] ?? null}
-        />
+        {myAttendances !== null && (
+          <AttendanceControl
+            performanceId={targetPerformance.id}
+            attendance={myAttendances[targetPerformance.id] ?? null}
+          />
+        )}
 
         {/* セットリストは存在する場合のみ描画する（未来公演では無いのが自然で、
             「未登録」表示は管理状態に見えるため section ごと出さない）。

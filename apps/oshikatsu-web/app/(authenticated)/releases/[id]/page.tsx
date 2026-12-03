@@ -3,7 +3,7 @@ import { ReleaseDetail } from "@/components/releases/ReleaseDetail";
 import { Button } from "@/components/ui/Button";
 import { ListBackButton } from "@/components/ui/ListBackButton";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { APP_ROUTES } from "@/lib/routes";
 import { getReleaseDetailPageData } from "@/usecases/readOrbitMusicData";
 
@@ -15,7 +15,7 @@ export default async function ReleaseDetailPage({ params }: ReleaseDetailPagePro
   const { id } = await params;
   const release = await getReleaseDetailPageData(id);
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   if (!release) {
     notFound();
@@ -30,7 +30,7 @@ export default async function ReleaseDetailPage({ params }: ReleaseDetailPagePro
         >
           ← リリース一覧
         </ListBackButton>
-        {isAdmin && (
+        {canEditContent && (
           <PendingLink
             href={`/admin/releases/${release.id}/edit`}
             feedback="global"

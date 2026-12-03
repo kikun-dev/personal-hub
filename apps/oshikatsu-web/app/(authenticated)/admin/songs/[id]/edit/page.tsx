@@ -1,3 +1,4 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@personal-hub/supabase/server";
 import { createSongRepository } from "@/repositories/songRepository";
@@ -34,6 +35,7 @@ function getVideoInitialValue(
 export default async function EditSongPage({
   params,
 }: EditSongPageProps) {
+  const { isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -128,10 +130,12 @@ export default async function EditSongPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">楽曲を編集</h1>
-        <DeleteButton
-          confirmMessage={`「${song.title}」を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`「${song.title}」を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <SongForm
         mode="edit"

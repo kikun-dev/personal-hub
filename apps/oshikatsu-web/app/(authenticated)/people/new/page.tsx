@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { PersonForm } from "@/components/admin/PersonForm";
 import { createPersonAction } from "./actions";
 import type { CreatePersonInput } from "@/types/person";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewPersonPage() {
-  await requireAdmin();
+  await requireOrbitEditor();
 
   async function handleSubmit(
     values: CreatePersonInput

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { ListBackButton } from "@/components/ui/ListBackButton";
 import { extractHeadings } from "@/lib/markdownHeadings";
 import { APP_ROUTES } from "@/lib/routes";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { getWikiPageDetailData } from "@/usecases/readOrbitWikiData";
 
 // slug はURLに直接現れるクライアント入力境界のため、想定形式（英小文字・数字・
@@ -26,7 +26,7 @@ export default async function WikiDetailPage({ params }: WikiDetailPageProps) {
 
   const page = await getWikiPageDetailData(slug);
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   if (!page) {
     notFound();
@@ -46,7 +46,7 @@ export default async function WikiDetailPage({ params }: WikiDetailPageProps) {
         >
           ← Wiki一覧
         </ListBackButton>
-        {isAdmin && (
+        {canEditContent && (
           <Link href={`/wiki/${page.slug}/edit`}>
             <Button variant="secondary">編集</Button>
           </Link>

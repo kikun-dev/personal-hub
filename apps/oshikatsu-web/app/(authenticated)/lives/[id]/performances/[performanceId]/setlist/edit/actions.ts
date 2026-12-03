@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createLiveRepository } from "@/repositories/liveRepository";
 import { createSongRepository } from "@/repositories/songRepository";
 import { createMemberRepository } from "@/repositories/memberRepository";
@@ -24,7 +24,7 @@ export async function replacePerformanceSetlistAction(
   input: ReplaceSetlistInput,
   rosterMemberIds: string[]
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
   const validationErrors = validateSetlist(input.items, rosterMemberIds);
   if (validationErrors.length > 0) {
     return { errors: validationErrors };
@@ -55,7 +55,7 @@ export async function resolveOriginalMembersAction(
 ): Promise<OriginalMembersActionResult> {
   // 認可は入力の妥当性より先に完了させる。入力値によって Server Action の
   // 認可動作が変わらないようにするため（rules/sakalog.md の Server Action 境界）。
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   // クライアント由来のIDはUUID形式まで境界で検証する。業務上の未登録とは
   // 別の状態なので、blocked へ変換せず invalid-input として返す。

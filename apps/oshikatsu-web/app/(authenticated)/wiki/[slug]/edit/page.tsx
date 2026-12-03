@@ -1,5 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createWikiRepository } from "@/repositories/wikiRepository";
 import { getWikiPage } from "@/usecases/getWikiPage";
 import { WikiPageForm } from "@/components/wiki/WikiPageForm";
@@ -15,9 +15,9 @@ type EditWikiPageProps = {
 export default async function EditWikiPage({ params }: EditWikiPageProps) {
   const { slug } = await params;
 
-  // 編集対象本体はページ側の createClient()（requireAdmin 内部）で取得し、
+  // 編集対象本体はページ側の createClient()（requireOrbitEditorSession 内部）で取得し、
   // 即時性を優先する（docs/ai/PROJECT.md「管理導線の運用メモ」に準拠）。
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const page = await getWikiPage(createWikiRepository(supabase), slug);
 
   if (!page) {
@@ -60,10 +60,12 @@ export default async function EditWikiPage({ params }: EditWikiPageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">Wikiページを編集</h1>
-        <DeleteButton
-          confirmMessage={`${page.title} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${page.title} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <WikiPageForm mode="edit" initialValues={initialValues} onSubmit={handleSubmit} />
     </div>

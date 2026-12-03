@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createLiveRepository } from "@/repositories/liveRepository";
 import { revalidateOrbitLiveData } from "@/lib/revalidateOrbit";
 import { createLive } from "@/usecases/createLive";
@@ -11,7 +11,7 @@ import { RepositoryError } from "@/types/errors";
 export async function createLiveAction(
   input: CreateLiveInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createLiveRepository(supabase);
 

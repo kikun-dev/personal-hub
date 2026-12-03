@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createMemberRepository } from "@/repositories/memberRepository";
 import { createMemberImageRepository } from "@/repositories/memberImageRepository";
 import { createMember } from "@/usecases/createMember";
@@ -28,7 +28,7 @@ export async function createMemberAction(
   input: CreateMemberInput,
   imageFile?: MemberImageUploadInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const memberRepo = createMemberRepository(supabase);
   const memberImageRepo = createMemberImageRepository(supabase);
@@ -50,14 +50,18 @@ export async function createMemberAction(
 
     const result = await createMember(memberRepo, nextInput);
     if (!result.ok) {
-      await cleanupUploadedMemberImage(uploadedImagePath, memberImageRepo);
+      if (isAdmin) {
+        await cleanupUploadedMemberImage(uploadedImagePath, memberImageRepo);
+      }
       return { errors: result.errors };
     }
 
     revalidateOrbitMemberData();
     return {};
   } catch (e) {
-    await cleanupUploadedMemberImage(uploadedImagePath, memberImageRepo);
+    if (isAdmin) {
+      await cleanupUploadedMemberImage(uploadedImagePath, memberImageRepo);
+    }
     if (e instanceof RepositoryError) {
       console.error("createMemberAction: repository error", toRepositoryErrorLog(e));
       return {

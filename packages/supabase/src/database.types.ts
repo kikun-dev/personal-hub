@@ -2115,6 +2115,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_orbit_member: { Args: { p_payload: Json }; Returns: string }
       create_release_with_relations: {
         Args: {
           p_artwork_path: string
@@ -2240,8 +2241,10 @@ export type Database = {
           title: string
         }[]
       }
+      get_orbit_request_actor: { Args: never; Returns: string }
       has_orbit_read_role: { Args: never; Returns: boolean }
       is_orbit_admin: { Args: never; Returns: boolean }
+      is_orbit_editor: { Args: never; Returns: boolean }
       orbit_audit_entity_refs: {
         Args: { source_key: Json; source_row: Json; source_table: string }
         Returns: Json

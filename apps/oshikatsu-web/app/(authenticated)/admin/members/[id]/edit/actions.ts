@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createMemberRepository } from "@/repositories/memberRepository";
 import { createMemberImageRepository } from "@/repositories/memberImageRepository";
 import { updateMember } from "@/usecases/updateMember";
@@ -28,14 +29,14 @@ export async function updateMemberAction(
   input: UpdateMemberInput,
   imageFile?: MemberImageUploadInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const memberRepo = createMemberRepository(supabase);
   const memberImageRepo = createMemberImageRepository(supabase);
   let uploadedImagePath: string | null = null;
 
   try {
-    const existing = await memberRepo.findById(id);
+    const oldImagePath = isAdmin ? (await memberRepo.findById(id))?.imageUrl : null;
     const nextInput: UpdateMemberInput = { ...input };
 
     if (imageFile) {
@@ -52,18 +53,22 @@ export async function updateMemberAction(
 
     const result = await updateMember(memberRepo, id, nextInput);
     if (!result.ok) {
-      await cleanupMemberImages(memberImageRepo, [uploadedImagePath]);
+      if (isAdmin) {
+        await cleanupMemberImages(memberImageRepo, [uploadedImagePath]);
+      }
       return { errors: result.errors };
     }
 
-    if (existing?.imageUrl && existing.imageUrl !== nextInput.imageUrl) {
-      await cleanupMemberImages(memberImageRepo, [existing.imageUrl]);
+    if (oldImagePath && oldImagePath !== nextInput.imageUrl) {
+      await cleanupMemberImages(memberImageRepo, [oldImagePath]);
     }
 
     revalidateOrbitMemberData();
     return {};
   } catch (e) {
-    await cleanupMemberImages(memberImageRepo, [uploadedImagePath]);
+    if (isAdmin) {
+      await cleanupMemberImages(memberImageRepo, [uploadedImagePath]);
+    }
 
     if (e instanceof RepositoryError) {
       return {

@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createSongRepository } from "@/repositories/songRepository";
 import { createSong } from "@/usecases/createSong";
 import { revalidateOrbitSongData } from "@/lib/revalidateOrbit";
@@ -16,7 +16,7 @@ import { toRepositoryErrorLog } from "@/lib/logRepositoryError";
 export async function createSongAction(
   input: CreateSongInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createSongRepository(supabase);
   try {

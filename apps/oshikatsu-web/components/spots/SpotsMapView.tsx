@@ -27,7 +27,7 @@ import type { MemberOption } from "@/types/member";
 type SpotsMapViewProps = {
   spots: SpotListItem[];
   memberOptions: MemberOption[];
-  isAdmin: boolean;
+  canEditContent: boolean;
 };
 
 // ピンが0件のときのフォールバック表示（日本全体が収まる程度）
@@ -107,10 +107,10 @@ function MapSpotFocuser({ request }: { request: SpotFocusRequest | null }) {
 
 function SpotInfoWindowContent({
   spot,
-  isAdmin,
+  canEditContent,
 }: {
   spot: SpotListItem;
-  isAdmin: boolean;
+  canEditContent: boolean;
 }) {
   const subtypeNames = Array.from(
     new Set(
@@ -155,7 +155,7 @@ function SpotInfoWindowContent({
       <TextLink href={`/spots/${spot.id}`} className="block">
         詳細を見る
       </TextLink>
-      {isAdmin && (
+      {canEditContent && (
         <TextLink href={`/spots/${spot.id}/edit`} prefetch={false} className="block">
           編集
         </TextLink>
@@ -164,7 +164,7 @@ function SpotInfoWindowContent({
   );
 }
 
-export function SpotsMapView({ spots, memberOptions, isAdmin }: SpotsMapViewProps) {
+export function SpotsMapView({ spots, memberOptions, canEditContent }: SpotsMapViewProps) {
   // 即時反映は local state、戻る/リロード等の URL 変化は useEffect で同期する
   // （LiveBrowser / SongBrowser と同じパターン）
   const searchParams = useSearchParams();
@@ -318,7 +318,7 @@ export function SpotsMapView({ spots, memberOptions, isAdmin }: SpotsMapViewProp
                   }}
                   onCloseClick={() => setSelectedSpotId(null)}
                 >
-                  <SpotInfoWindowContent spot={selectedSpot} isAdmin={isAdmin} />
+                  <SpotInfoWindowContent spot={selectedSpot} canEditContent={canEditContent} />
                 </InfoWindow>
               )}
             </Map>
@@ -344,7 +344,7 @@ export function SpotsMapView({ spots, memberOptions, isAdmin }: SpotsMapViewProp
                 <th className="pb-2 pr-4 font-medium text-foreground-secondary">
                   都道府県
                 </th>
-                {isAdmin && (
+                {canEditContent && (
                   <th className="pb-2 font-medium text-foreground-secondary">操作</th>
                 )}
               </tr>
@@ -401,7 +401,7 @@ export function SpotsMapView({ spots, memberOptions, isAdmin }: SpotsMapViewProp
                   <td className="py-2 pr-4 text-foreground">
                     {spot.prefecture ?? "—"}
                   </td>
-                  {isAdmin && (
+                  {canEditContent && (
                     <td className="py-2">
                       <TextLink
                         href={`/spots/${spot.id}/edit`}

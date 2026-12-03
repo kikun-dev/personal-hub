@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { VenueForm } from "@/components/admin/VenueForm";
 import { createVenueAction } from "./actions";
 import type { CreateVenueInput } from "@/types/venue";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewVenuePage() {
-  await requireAdmin();
+  await requireOrbitEditor();
 
   async function handleSubmit(
     values: CreateVenueInput

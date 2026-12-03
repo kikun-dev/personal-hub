@@ -3,7 +3,7 @@ import { APP_ROUTES } from "@/lib/routes";
 export type AppNavigationItem = {
   href: string;
   label: string;
-  adminOnly?: boolean;
+  allowedRoles?: readonly string[];
 };
 
 // 主要閲覧: メンバー / 楽曲 / リリース / ライブ。Header ではフラットに並べる。
@@ -22,10 +22,11 @@ export const ARCHIVE_NAV_ITEMS: AppNavigationItem[] = [
   { href: APP_ROUTES.wiki, label: "Wiki" },
 ];
 
-// アカウント: マイページ（ADR 0009: ユーザー別データで admin / viewer 共通のため adminOnly なし） / 管理。
+// ユーザー別データと編集・管理の導線を、ロールごとに表示する。
 export const ACCOUNT_NAV_ITEMS: AppNavigationItem[] = [
-  { href: APP_ROUTES.mypage, label: "マイページ" },
-  { href: APP_ROUTES.admin, label: "管理", adminOnly: true },
+  { href: APP_ROUTES.mypage, label: "マイページ", allowedRoles: ["admin", "viewer"] },
+  { href: APP_ROUTES.admin, label: "編集", allowedRoles: ["editor"] },
+  { href: APP_ROUTES.admin, label: "管理", allowedRoles: ["admin"] },
 ];
 
 // Mobile ドロワー用のフラット項目リスト（見出しなし。主要閲覧 → アーカイブ → アカウントの順）。
@@ -43,7 +44,7 @@ export function isNavigationItemActive(pathname: string, href: string): boolean 
 // コスメティックな出し分け専用（防御は middleware / requireAdmin / RLS が担う）。
 export function filterNavItemsForRole(
   items: AppNavigationItem[],
-  isAdmin: boolean
+  role: string | null
 ): AppNavigationItem[] {
-  return isAdmin ? items : items.filter((item) => !item.adminOnly);
+  return items.filter((item) => !item.allowedRoles || item.allowedRoles.includes(role ?? ""));
 }

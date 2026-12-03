@@ -1,6 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createSpotRepository } from "@/repositories/spotRepository";
 import { getSpot } from "@/usecases/getSpot";
 import { getSpotFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -50,9 +49,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
 
 export default async function EditSpotPage({ params }: EditSpotPageProps) {
   const { id } = await params;
-  await requireAdmin();
-
-  const supabase = await createClient();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const [spot, masters] = await Promise.all([
     getSpot(createSpotRepository(supabase), id),
     getSpotFormMasterData(),
@@ -87,10 +84,12 @@ export default async function EditSpotPage({ params }: EditSpotPageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">スポットを編集</h1>
-        <DeleteButton
-          confirmMessage={`${spot.name} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${spot.name} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <SpotForm
         mode="edit"

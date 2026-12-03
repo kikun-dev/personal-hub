@@ -1,6 +1,7 @@
-import type { Database, SelectRows, TypedSupabaseClient } from "@personal-hub/supabase";
+import type { Database, SelectRows } from "@personal-hub/supabase";
 import type {
   BirthdayMember,
+  CreateMemberInput,
   CreateMemberSnsInput,
   MemberGroup,
   MemberListItem,
@@ -176,6 +177,31 @@ function toMemberSnsRpcInput(
   }));
 }
 
+function buildMemberSavePayload(input: CreateMemberInput) {
+  return {
+    name_ja: input.nameJa,
+    name_kana: input.nameKana,
+    name_en: input.nameEn || null,
+    date_of_birth: input.dateOfBirth || null,
+    zodiac: input.zodiac || null,
+    blood_type: input.bloodType || null,
+    call_name: input.callName || null,
+    penlight_color_1: input.penlightColor1 || null,
+    penlight_color_2: input.penlightColor2 || null,
+    height_cm: input.heightCm ? Number(input.heightCm) : null,
+    hometown: input.hometown || null,
+    memo: input.memo || null,
+    image_url: input.imageUrl || null,
+    blog_url: input.blogUrl || null,
+    blog_hashtag: input.blogHashtag || null,
+    talk_app_name: input.talkAppName || null,
+    talk_app_url: input.talkAppUrl || null,
+    talk_app_hashtag: input.talkAppHashtag || null,
+    groups: toMemberGroupRpcInput(input.groups),
+    sns: toMemberSnsRpcInput(input.sns),
+  };
+}
+
 function mapToMemberGroup(row: MemberGroupRow): MemberGroup {
   const orbitGroup = row.orbit_groups;
 
@@ -335,74 +361,6 @@ function mapToMemberOption(row: MemberOptionRow): MemberOption {
 export function createMemberRepository(
   supabase: OrbitReadClient
 ): MemberRepository {
-  // create/update からのみ呼ばれる書き込み専用ヘルパーのため、冒頭で writable に変換する
-  async function replaceMemberGroups(
-    memberId: string,
-    inputGroups: { groupId: string; generation: string; joinedAt: string; graduatedAt: string }[]
-  ): Promise<void> {
-    const writable: TypedSupabaseClient = asWritableClient(supabase);
-    const { error: deleteError } = await writable
-      .from("orbit_member_groups")
-      .delete()
-      .eq("member_id", memberId);
-
-    if (deleteError) {
-      throw new RepositoryError("メンバーのグループ更新に失敗しました", deleteError);
-    }
-
-    if (inputGroups.length === 0) return;
-
-    const groupRows = inputGroups.map((g) => ({
-      member_id: memberId,
-      group_id: g.groupId,
-      generation: g.generation || null,
-      joined_at: g.joinedAt || null,
-      graduated_at: g.graduatedAt || null,
-    }));
-
-    const { error: insertError } = await writable
-      .from("orbit_member_groups")
-      .insert(groupRows);
-
-    if (insertError) {
-      throw new RepositoryError("メンバーのグループ登録に失敗しました", insertError);
-    }
-  }
-
-  async function replaceMemberSns(
-    memberId: string,
-    inputSns: { snsType: string; displayName: string; url: string; hashtag: string }[]
-  ): Promise<void> {
-    const writable: TypedSupabaseClient = asWritableClient(supabase);
-    const { error: deleteError } = await writable
-      .from("orbit_member_sns")
-      .delete()
-      .eq("member_id", memberId);
-
-    if (deleteError) {
-      throw new RepositoryError("SNS情報の更新に失敗しました", deleteError);
-    }
-
-    if (inputSns.length === 0) return;
-
-    const snsRows = inputSns.map((sns, index) => ({
-      member_id: memberId,
-      sns_type: sns.snsType,
-      display_name: sns.displayName,
-      url: sns.url,
-      hashtag: sns.hashtag || null,
-      sort_order: index,
-    }));
-
-    const { error: insertError } = await writable
-      .from("orbit_member_sns")
-      .insert(snsRows);
-
-    if (insertError) {
-      throw new RepositoryError("SNS情報の登録に失敗しました", insertError);
-    }
-  }
-
   return {
     async findAll(filters) {
       let query = supabase
@@ -525,48 +483,19 @@ export function createMemberRepository(
     },
 
     async create(input) {
-      const writable: TypedSupabaseClient = asWritableClient(supabase);
-      const { data: member, error: memberError } = await writable
-        .from("orbit_members")
-        .insert({
-          name_ja: input.nameJa,
-          name_kana: input.nameKana,
-          name_en: input.nameEn || null,
-          date_of_birth: input.dateOfBirth || null,
-          zodiac: input.zodiac || null,
-          blood_type: input.bloodType || null,
-          call_name: input.callName || null,
-          penlight_color_1: input.penlightColor1 || null,
-          penlight_color_2: input.penlightColor2 || null,
-          height_cm: input.heightCm ? Number(input.heightCm) : null,
-          hometown: input.hometown || null,
-          memo: input.memo || null,
-          image_url: input.imageUrl || null,
-          blog_url: input.blogUrl || null,
-          blog_hashtag: input.blogHashtag || null,
-          talk_app_name: input.talkAppName || null,
-          talk_app_url: input.talkAppUrl || null,
-          talk_app_hashtag: input.talkAppHashtag || null,
-        })
-        .select("id")
-        .single();
+      const writable = asWritableClient(supabase);
+      const { data: memberId, error } = await writable.rpc("create_orbit_member", {
+        p_payload: buildMemberSavePayload(input),
+      });
 
-      if (memberError) {
-        throw new RepositoryError("メンバーの作成に失敗しました", memberError);
+      if (error) {
+        throw new RepositoryError("メンバーの作成に失敗しました", error);
+      }
+      if (typeof memberId !== "string") {
+        throw new RepositoryError("作成したメンバーIDの取得に失敗しました", null);
       }
 
-      try {
-        await replaceMemberGroups(member.id, input.groups);
-        await replaceMemberSns(member.id, input.sns);
-      } catch (e) {
-        await writable.from("orbit_members").delete().eq("id", member.id);
-        if (e instanceof RepositoryError) {
-          throw e;
-        }
-        throw new RepositoryError("メンバーの関連情報登録に失敗しました", e);
-      }
-
-      const created = await this.findById(member.id);
+      const created = await this.findById(memberId);
       if (!created) {
         throw new RepositoryError("作成したメンバーの取得に失敗しました", null);
       }
@@ -577,31 +506,31 @@ export function createMemberRepository(
       // 生成型上 update_member_with_relations のスカラー引数（p_name_en 等）は
       // non-null な string/number になっているが、これは PostgREST の RPC スカラー
       // 引数の型生成が NULL 許容を反映しない既知の制約であり、関数自体は null を
-      // 受け付ける。ペイロード側の誤りではないため、ここでは TypedSupabaseClient に
-      // せず asWritableClient の返り値（未typed）のまま呼び出す。
+      // 受け付けるため、asWritableClient の返り値（未typed）のまま呼び出す。
+      const payload = buildMemberSavePayload(input);
       const writable = asWritableClient(supabase);
       const { error: rpcError } = await writable.rpc("update_member_with_relations", {
         p_member_id: id,
-        p_name_ja: input.nameJa,
-        p_name_kana: input.nameKana,
-        p_name_en: input.nameEn || null,
-        p_date_of_birth: input.dateOfBirth || null,
-        p_zodiac: input.zodiac || null,
-        p_blood_type: input.bloodType || null,
-        p_call_name: input.callName || null,
-        p_penlight_color_1: input.penlightColor1 || null,
-        p_penlight_color_2: input.penlightColor2 || null,
-        p_height_cm: input.heightCm ? Number(input.heightCm) : null,
-        p_hometown: input.hometown || null,
-        p_memo: input.memo || null,
-        p_image_url: input.imageUrl || null,
-        p_blog_url: input.blogUrl || null,
-        p_blog_hashtag: input.blogHashtag || null,
-        p_talk_app_name: input.talkAppName || null,
-        p_talk_app_url: input.talkAppUrl || null,
-        p_talk_app_hashtag: input.talkAppHashtag || null,
-        p_groups: toMemberGroupRpcInput(input.groups),
-        p_sns: toMemberSnsRpcInput(input.sns),
+        p_name_ja: payload.name_ja,
+        p_name_kana: payload.name_kana,
+        p_name_en: payload.name_en,
+        p_date_of_birth: payload.date_of_birth,
+        p_zodiac: payload.zodiac,
+        p_blood_type: payload.blood_type,
+        p_call_name: payload.call_name,
+        p_penlight_color_1: payload.penlight_color_1,
+        p_penlight_color_2: payload.penlight_color_2,
+        p_height_cm: payload.height_cm,
+        p_hometown: payload.hometown,
+        p_memo: payload.memo,
+        p_image_url: payload.image_url,
+        p_blog_url: payload.blog_url,
+        p_blog_hashtag: payload.blog_hashtag,
+        p_talk_app_name: payload.talk_app_name,
+        p_talk_app_url: payload.talk_app_url,
+        p_talk_app_hashtag: payload.talk_app_hashtag,
+        p_groups: payload.groups,
+        p_sns: payload.sns,
       });
 
       if (rpcError) {

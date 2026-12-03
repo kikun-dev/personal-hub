@@ -14,7 +14,8 @@ import {
   parseCalendarDateParams,
 } from "@/lib/dateParams";
 import { formatMonthDayKanjiWithWeekday } from "@/lib/formatters";
-import { requireOrbitUser } from "@/lib/requireOrbitUser";
+import { canReadOrbitContent, canUseOrbitPersonalData } from "@/lib/orbitRoles";
+import { requireOrbitRole } from "@/lib/requireOrbitRole";
 import { createAttendanceRepository } from "@/repositories/attendanceRepository";
 import { getRecentAttendance } from "@/usecases/getRecentAttendance";
 import { getTopPageData } from "@/usecases/readOrbitMusicData";
@@ -48,9 +49,7 @@ export default async function TopPage({ searchParams }: TopPageProps) {
   // URLへdayが明示されている場合のみ「カレンダーへ戻る」導線を出す（today表示でも同様）。
   const hasDayParam = params.day !== undefined;
 
-  // global shared read（getTopPageData）と personal auth chain（requireOrbitUser →
-  // 参加記録取得）を同じ page phase で並列開始する（#366）。personal chain 内の
-  // auth → attendance の順序自体は維持し、global 側とのみ並列化する。
+  // 共有データの取得と認証を並行して始める（#366）。
   const topPageDataPromise = getTopPageData(
     year,
     month,
@@ -59,17 +58,16 @@ export default async function TopPage({ searchParams }: TopPageProps) {
     todayMonth,
     todayDay
   );
-  // requireOrbitUser が未認証時に redirect（NEXT_REDIRECT throw）した場合、
+  // requireOrbitRole が未認証時に redirect（NEXT_REDIRECT throw）した場合、
   // 並列開始した global promise が reject しても誰も await しない unhandled rejection に
   // ならないよう no-op catch を付ける（本流は下の await topPageDataPromise で処理する）。
   topPageDataPromise.catch(() => undefined);
 
-  // 参加記録は本人限定データ（ADR 0009）のため、グローバルデータの shared read
-  // cache 経路（readOrbitMusicData.ts）ではなく、mypage と同じ認証付き入口から
-  // 直接取得する（キャッシュ・認可方針を変えない）。
-  const { supabase } = await requireOrbitUser();
-  const attendanceRepo = createAttendanceRepository(supabase);
-  const recentAttendance = await getRecentAttendance(attendanceRepo);
+  // 参加記録は利用できるロールだけに、認証済みクライアントから取得する（ADR 0009）。
+  const { supabase, role } = await requireOrbitRole(canReadOrbitContent);
+  const recentAttendance = canUseOrbitPersonalData(role)
+    ? await getRecentAttendance(createAttendanceRepository(supabase))
+    : null;
 
   const {
     monthEvents,
@@ -175,7 +173,7 @@ export default async function TopPage({ searchParams }: TopPageProps) {
               variant="compact"
             />
           </div>
-          <RecentAttendance overview={recentAttendance} />
+          {recentAttendance && <RecentAttendance overview={recentAttendance} />}
         </div>
       </div>
 

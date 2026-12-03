@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createSpotRepository } from "@/repositories/spotRepository";
 import { revalidateOrbitSpotData } from "@/lib/revalidateOrbit";
 import { createSpot } from "@/usecases/createSpot";
@@ -11,7 +11,7 @@ import { RepositoryError } from "@/types/errors";
 export async function createSpotAction(
   input: CreateSpotInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createSpotRepository(supabase);
 

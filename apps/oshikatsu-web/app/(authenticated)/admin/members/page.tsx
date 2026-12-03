@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createClient } from "@personal-hub/supabase/server";
 import { createMemberRepository } from "@/repositories/memberRepository";
 import { listMembers } from "@/usecases/listMembers";
@@ -7,6 +8,7 @@ import { PendingLink } from "@/components/ui/PendingLink";
 import { TextLink } from "@/components/ui/TextLink";
 
 export default async function AdminMembersPage() {
+  await requireOrbitEditor();
   const supabase = await createClient();
   const repo = createMemberRepository(supabase);
   const members = await listMembers(repo);

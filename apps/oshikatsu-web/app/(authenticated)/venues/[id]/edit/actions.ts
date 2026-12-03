@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createVenueRepository } from "@/repositories/venueRepository";
 import { revalidateOrbitVenueData } from "@/lib/revalidateOrbit";
 import { updateVenue } from "@/usecases/updateVenue";
@@ -13,7 +14,7 @@ export async function updateVenueAction(
   id: string,
   input: UpdateVenueInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createVenueRepository(supabase);
 

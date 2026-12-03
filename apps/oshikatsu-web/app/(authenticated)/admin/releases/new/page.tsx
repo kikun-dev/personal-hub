@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { redirect } from "next/navigation";
 import { ReleaseForm } from "@/components/admin/ReleaseForm";
 import { getReleaseFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -6,6 +7,7 @@ import type { CreateReleaseInput, ReleaseImageUploadInput } from "@/types/releas
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewReleasePage() {
+  await requireOrbitEditor();
   const { groups, members, songOptions, people } = await getReleaseFormMasterData();
 
   async function handleSubmit(

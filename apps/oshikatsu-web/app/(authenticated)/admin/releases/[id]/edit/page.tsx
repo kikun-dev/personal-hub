@@ -1,3 +1,4 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@personal-hub/supabase/server";
 import { createReleaseRepository } from "@/repositories/releaseRepository";
@@ -16,6 +17,7 @@ type EditReleasePageProps = {
 export default async function EditReleasePage({
   params,
 }: EditReleasePageProps) {
+  const { isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -79,10 +81,12 @@ export default async function EditReleasePage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">リリースを編集</h1>
-        <DeleteButton
-          confirmMessage={`「${release.title}」を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`「${release.title}」を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
       <ReleaseForm
         mode="edit"
