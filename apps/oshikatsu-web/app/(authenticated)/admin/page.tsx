@@ -53,6 +53,14 @@ export default async function AdminPage() {
             </Card>
           </PendingLink>
         ))}
+        {isAdmin && (
+          <PendingLink href="/admin/audit-logs" feedback="global">
+            <Card className="transition-colors hover:bg-surface-subtle">
+              <h2 className="font-medium text-foreground">操作履歴</h2>
+              <p className="mt-1 text-sm text-foreground-secondary">直近30日間の変更を確認します</p>
+            </Card>
+          </PendingLink>
+        )}
       </div>
     </div>
   );

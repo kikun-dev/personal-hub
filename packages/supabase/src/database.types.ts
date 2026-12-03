@@ -2250,6 +2250,10 @@ export type Database = {
         Returns: Json
       }
       prune_orbit_audit_logs: { Args: never; Returns: undefined }
+      read_orbit_audit_actor_names: {
+        Args: { p_actor_ids?: string[]; p_include_history?: boolean }
+        Returns: Json
+      }
       replace_performance_setlist: {
         Args: { p_payload: Json; p_performance_id: string }
         Returns: undefined

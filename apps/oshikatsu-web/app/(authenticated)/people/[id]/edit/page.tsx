@@ -1,3 +1,4 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createPersonRepository } from "@/repositories/personRepository";
@@ -61,6 +62,7 @@ export default async function EditPersonPage({
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_people" id={id} />}
       <PersonForm
         mode="edit"
         initialValues={initialValues}

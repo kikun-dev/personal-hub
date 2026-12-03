@@ -1,3 +1,4 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createSpotRepository } from "@/repositories/spotRepository";
@@ -91,6 +92,7 @@ export default async function EditSpotPage({ params }: EditSpotPageProps) {
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_spots" id={id} />}
       <SpotForm
         mode="edit"
         initialValues={initialValues}

@@ -1,6 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createLiveRepository } from "@/repositories/liveRepository";
 import { getLive } from "@/usecases/getLive";
 import { getLiveFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -15,9 +15,8 @@ type EditLivePageProps = {
 };
 
 export default async function EditLivePage({ params }: EditLivePageProps) {
-  const { isAdmin } = await requireOrbitEditorSession();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
   const live = await getLive(createLiveRepository(supabase), id);
 
   if (!live) {
@@ -78,6 +77,7 @@ export default async function EditLivePage({ params }: EditLivePageProps) {
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_lives" id={id} />}
       <LiveForm
         mode="edit"
         groups={groups}

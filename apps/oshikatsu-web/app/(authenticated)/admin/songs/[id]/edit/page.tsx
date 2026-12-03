@@ -1,6 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createSongRepository } from "@/repositories/songRepository";
 import { getSong } from "@/usecases/getSong";
 import { SongForm } from "@/components/admin/SongForm";
@@ -35,9 +35,8 @@ function getVideoInitialValue(
 export default async function EditSongPage({
   params,
 }: EditSongPageProps) {
-  const { isAdmin } = await requireOrbitEditorSession();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
 
   const [song, { releases, members, people, groups }] = await Promise.all([
     getSong(createSongRepository(supabase), id),
@@ -137,6 +136,7 @@ export default async function EditSongPage({
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_tracks" id={id} />}
       <SongForm
         mode="edit"
         initialValues={initialValues}

@@ -1,3 +1,4 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createWikiRepository } from "@/repositories/wikiRepository";
@@ -67,6 +68,7 @@ export default async function EditWikiPage({ params }: EditWikiPageProps) {
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_wiki_pages" id={pageId} />}
       <WikiPageForm mode="edit" initialValues={initialValues} onSubmit={handleSubmit} />
     </div>
   );

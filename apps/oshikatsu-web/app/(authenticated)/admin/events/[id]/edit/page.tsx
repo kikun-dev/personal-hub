@@ -1,6 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createEventRepository } from "@/repositories/eventRepository";
 import { EventForm } from "@/components/admin/EventForm";
 import { DeleteButton } from "@/components/admin/DeleteButton";
@@ -16,9 +16,8 @@ type EditEventPageProps = {
 export default async function EditEventPage({
   params,
 }: EditEventPageProps) {
-  const { isAdmin } = await requireOrbitEditorSession();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
 
   const [event, { eventTypes, groups, members }] = await Promise.all([
     createEventRepository(supabase).findById(id),
@@ -74,6 +73,7 @@ export default async function EditEventPage({
           />
         )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_events" id={id} />}
       <EventForm
         mode="edit"
         initialValues={initialValues}
