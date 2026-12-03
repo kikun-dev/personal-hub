@@ -10,6 +10,7 @@ import {
   isValidHttpsUrl,
   isValidDateString,
   isValidHashtag,
+  isValidUuid,
 } from "@/lib/validation";
 import {
   isMemberImageLegacyPublicUrl,
@@ -138,8 +139,17 @@ export function validateMember(input: CreateMemberInput): ValidationError[] {
     errors.push({ field: "talkAppHashtag", message: "トークアプリのハッシュタグは#から始めて入力してください" });
   }
 
+  const snsIds = new Set<string>();
   for (let i = 0; i < input.sns.length; i++) {
     const sns = input.sns[i];
+    if (sns.id !== undefined) {
+      if (typeof sns.id !== "string" || !isValidUuid(sns.id) || snsIds.has(sns.id.toLowerCase())) {
+        errors.push({ field: "_form", message: "SNS情報を再読み込みしてから保存してください" });
+      } else {
+        snsIds.add(sns.id.toLowerCase());
+      }
+    }
+
     if (!sns.snsType) {
       errors.push({ field: `sns.${i}.snsType`, message: "SNS種別を選択してください" });
     } else if (!isSnsType(sns.snsType)) {

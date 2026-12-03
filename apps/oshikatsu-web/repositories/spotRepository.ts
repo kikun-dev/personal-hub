@@ -178,6 +178,7 @@ function toSpotPayload(input: CreateSpotInput) {
     google_place_id: input.googlePlaceId.trim(),
     google_maps_url: input.googleMapsUrl.trim(),
     appearances: input.appearances.map((appearance) => ({
+      id: appearance.id ?? null,
       source_type: appearance.sourceType,
       group_id: appearance.groupId,
       subtype_name: appearance.subtypeName.trim(),
@@ -190,6 +191,7 @@ function toSpotPayload(input: CreateSpotInput) {
       member_ids: appearance.memberIds,
     })),
     photos: input.photos.map((photo) => ({
+      id: photo.id ?? null,
       image_path: photo.imagePath.trim(),
       caption: photo.caption,
     })),

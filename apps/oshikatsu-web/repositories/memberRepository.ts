@@ -1,6 +1,7 @@
 import type { Database, SelectRows, TypedSupabaseClient } from "@personal-hub/supabase";
 import type {
   BirthdayMember,
+  CreateMemberSnsInput,
   MemberGroup,
   MemberListItem,
   MemberOption,
@@ -143,6 +144,7 @@ type MemberGroupRpcInput = {
 };
 
 type MemberSnsRpcInput = {
+  id?: string;
   sns_type: string;
   display_name: string;
   url: string;
@@ -162,9 +164,10 @@ function toMemberGroupRpcInput(
 }
 
 function toMemberSnsRpcInput(
-  snsList: { snsType: string; displayName: string; url: string; hashtag: string }[]
+  snsList: CreateMemberSnsInput[]
 ): MemberSnsRpcInput[] {
   return snsList.map((sns, index) => ({
+    ...(sns.id === undefined ? {} : { id: sns.id }),
     sns_type: sns.snsType,
     display_name: sns.displayName,
     url: sns.url,

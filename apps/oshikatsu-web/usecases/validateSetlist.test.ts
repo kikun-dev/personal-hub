@@ -17,6 +17,20 @@ function makeItem(overrides: Partial<SetlistEditorItemInput> = {}): SetlistEdito
 }
 
 describe("validateSetlist", () => {
+  it("不正または重複したセットリスト項目IDを拒否する", () => {
+    const id = "1354ba91-12e8-41b1-8461-b2005b7b03f3";
+    const errors = validateSetlist([
+      makeItem({ id }),
+      makeItem({ id: id.toUpperCase() }),
+      makeItem({ id: "invalid" }),
+    ], []);
+
+    expect(errors).toEqual([
+      { field: "items.1", message: "セットリスト項目の指定が不正です" },
+      { field: "items.2", message: "セットリスト項目の指定が不正です" },
+    ]);
+  });
+
   it("楽曲項目でtrackId未選択の場合、items.0にValidationErrorを返す（#422 登録曲必須）", () => {
     const errors = validateSetlist([makeItem({ trackId: "" })], []);
 

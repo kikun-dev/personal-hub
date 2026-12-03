@@ -81,7 +81,16 @@ export function validateSpot(input: CreateSpotInput): ValidationError[] {
     errors.push({ field: "appearances", message: "出来事を1件以上登録してください" });
   }
 
+  const appearanceIds = new Set<string>();
   input.appearances.forEach((appearance, index) => {
+    if (appearance.id !== undefined) {
+      if (typeof appearance.id !== "string" || !isValidUuid(appearance.id) || appearanceIds.has(appearance.id)) {
+        errors.push({ field: "_form", message: "出来事の指定が正しくありません" });
+      } else {
+        appearanceIds.add(appearance.id);
+      }
+    }
+
     if (!isSpotSourceType(appearance.sourceType)) {
       errors.push({
         field: `appearances[${index}].sourceType`,
@@ -168,7 +177,16 @@ export function validateSpot(input: CreateSpotInput): ValidationError[] {
     });
   }
 
+  const photoIds = new Set<string>();
   input.photos.forEach((photo, index) => {
+    if (photo.id !== undefined) {
+      if (typeof photo.id !== "string" || !isValidUuid(photo.id) || photoIds.has(photo.id)) {
+        errors.push({ field: "_form", message: "写真の指定が正しくありません" });
+      } else {
+        photoIds.add(photo.id);
+      }
+    }
+
     if (!photo.imagePath.trim()) {
       errors.push({
         field: `photos[${index}].imagePath`,
