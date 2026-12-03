@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SetlistDetail } from "@/components/lives/SetlistDetail";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { getLiveDetailPageData } from "@/usecases/readOrbitLiveData";
 
 type SetlistDetailPageProps = {
@@ -29,13 +29,13 @@ export default async function SetlistDetailPage({
   // 参照ビュー自体は admin / viewer 共通。ロールは空状態の予告テキスト表示のみに使う
   // （UI出し分け専用ヘルパー。認可判定には使わない。lib/getSessionRole.ts 参照）
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   return (
     <SetlistDetail
       live={{ id: live.id, name: live.name, liveType: live.liveType }}
       performance={performance}
-      isAdmin={isAdmin}
+      canEditContent={canEditContent}
     />
   );
 }

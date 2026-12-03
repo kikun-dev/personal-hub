@@ -11,7 +11,7 @@ type SortKey = "name" | "prefecture" | "capacity";
 
 type VenueTableProps = {
   venues: Venue[];
-  isAdmin: boolean;
+  canEditContent: boolean;
 };
 
 // 北→南の順序（PREFECTURES の並び）。海外は48番目（47都道府県の次）。
@@ -35,7 +35,7 @@ function venueTiebreak(a: Venue, b: Venue): number {
   return a.name.localeCompare(b.name, "ja");
 }
 
-export function VenueTable({ venues, isAdmin }: VenueTableProps) {
+export function VenueTable({ venues, canEditContent }: VenueTableProps) {
   // 既定は都道府県の北→南（昇順）
   const { sorted, sortKey, sortDir, handleSort, ariaSort } = useTableSort(
     venues,
@@ -58,7 +58,7 @@ export function VenueTable({ venues, isAdmin }: VenueTableProps) {
                 onSort={() => handleSort(col.key)}
               />
             ))}
-            {isAdmin && (
+            {canEditContent && (
               <th scope="col" className="pb-2 font-medium text-foreground-secondary">
                 操作
               </th>
@@ -84,7 +84,7 @@ export function VenueTable({ venues, isAdmin }: VenueTableProps) {
                   ? `${venue.capacity.toLocaleString()}人`
                   : "—"}
               </td>
-              {isAdmin && (
+              {canEditContent && (
                 <td className="py-2">
                   <TextLink
                     href={`/venues/${venue.id}/edit`}

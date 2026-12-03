@@ -157,6 +157,7 @@ export type SongPerformanceOccurrence = {
 };
 
 export type SongVideo = {
+  id: string;
   type: SongVideoType;
   url: string;
   publishedOn: string | null;
@@ -260,12 +261,14 @@ export type CreateSongMvInput = {
 };
 
 export type CreateSongVideoInput = {
+  id?: string | null;
   url: string;
   publishedOn: string;
   memo: string;
 };
 
 export type CreateSongCostumeInput = {
+  id?: string | null;
   stylistName: string;
   imagePath: string;
   note: string;

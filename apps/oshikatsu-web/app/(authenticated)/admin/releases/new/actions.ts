@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createReleaseRepository } from "@/repositories/releaseRepository";
 import { createReleaseImageRepository } from "@/repositories/releaseImageRepository";
 import { createRelease } from "@/usecases/createRelease";
@@ -27,7 +27,7 @@ export async function createReleaseAction(
   input: CreateReleaseInput,
   imageFile?: ReleaseImageUploadInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const repo = createReleaseRepository(supabase);
   const releaseImageRepo = createReleaseImageRepository(supabase);
@@ -50,14 +50,18 @@ export async function createReleaseAction(
 
     const result = await createRelease(repo, nextInput);
     if (!result.ok) {
-      await cleanupUploadedReleaseImage(uploadedImagePath, releaseImageRepo);
+      if (isAdmin) {
+        await cleanupUploadedReleaseImage(uploadedImagePath, releaseImageRepo);
+      }
       return { errors: result.errors };
     }
 
     revalidateOrbitReleaseData();
     return {};
   } catch (e) {
-    await cleanupUploadedReleaseImage(uploadedImagePath, releaseImageRepo);
+    if (isAdmin) {
+      await cleanupUploadedReleaseImage(uploadedImagePath, releaseImageRepo);
+    }
     if (e instanceof RepositoryError) {
       return {
         errors: [{ field: "_form", message: "リリースの作成に失敗しました" }],

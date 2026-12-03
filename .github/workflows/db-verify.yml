@@ -2,6 +2,7 @@ name: DB verify - oshikatsu-web
 
 # oshikatsu-web の Supabase ローカルスタックを起動し、全 migration + seed が
 # エラーなく適用できることを検証する（`supabase db reset`）。
+# 適用後の DB に対して pgTAP テストを実行する。
 # 本番へ push する前に「migration が実際に通る」ことを CI で保証し、
 # #309/#313 で起きた「本番で初めて適用する」状況を根絶する（Issue #322）。
 
@@ -48,6 +49,9 @@ jobs:
 
       - name: Reset database (apply all migrations + seeds)
         run: supabase db reset
+
+      - name: Run database tests
+        run: supabase test db
 
       - name: Show migration status
         if: always()

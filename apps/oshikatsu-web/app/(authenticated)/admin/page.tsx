@@ -1,38 +1,43 @@
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { Card } from "@/components/ui/Card";
 import { PendingLink } from "@/components/ui/PendingLink";
 
 const sections = [
   {
     href: "/admin/members",
-    title: "メンバー管理",
-    description: "メンバーの追加・編集・削除を行います",
+    title: "メンバー",
+    subject: "メンバー",
   },
   {
     href: "/admin/events",
-    title: "イベント管理",
-    description: "イベントの追加・編集・削除を行います",
+    title: "イベント",
+    subject: "イベント",
   },
   {
     href: "/admin/songs",
-    title: "楽曲管理",
-    description: "楽曲の追加・編集・削除を行います",
+    title: "楽曲",
+    subject: "楽曲",
   },
   {
     href: "/admin/releases",
-    title: "リリース管理",
-    description: "リリース作品の追加・編集・削除を行います",
+    title: "リリース",
+    subject: "リリース作品",
   },
   {
     href: "/admin/lives",
-    title: "ライブ管理",
-    description: "ライブ・公演の追加・編集・削除を行います",
+    title: "ライブ",
+    subject: "ライブ・公演",
   },
 ];
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const { isAdmin } = await requireOrbitEditorSession();
+  const pageTitle = isAdmin ? "管理" : "編集";
+  const actions = isAdmin ? "追加・編集・削除" : "追加・編集";
+
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-foreground">管理</h1>
+      <h1 className="text-xl font-bold text-foreground">{pageTitle}</h1>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((section) => (
           <PendingLink
@@ -41,13 +46,21 @@ export default function AdminPage() {
             feedback="global"
           >
             <Card className="transition-colors hover:bg-surface-subtle">
-              <h2 className="font-medium text-foreground">{section.title}</h2>
+              <h2 className="font-medium text-foreground">{section.title}{pageTitle}</h2>
               <p className="mt-1 text-sm text-foreground-secondary">
-                {section.description}
+                {section.subject}の{actions}を行います
               </p>
             </Card>
           </PendingLink>
         ))}
+        {isAdmin && (
+          <PendingLink href="/admin/audit-logs" feedback="global">
+            <Card className="transition-colors hover:bg-surface-subtle">
+              <h2 className="font-medium text-foreground">操作履歴</h2>
+              <p className="mt-1 text-sm text-foreground-secondary">直近30日間の変更を確認します</p>
+            </Card>
+          </PendingLink>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { CreateReleaseInput } from "@/types/release";
 import type { ValidationError } from "@/types/errors";
 import { RELEASE_TYPES } from "@/types/release";
-import { isValidDateString } from "@/lib/validation";
+import { isValidDateString, isValidUuid } from "@/lib/validation";
 import { isReleaseArtworkPath } from "@/lib/releaseImage";
 
 function isReleaseType(value: string): boolean {
@@ -85,8 +85,16 @@ export function validateRelease(input: CreateReleaseInput): ValidationError[] {
     });
   }
 
+  const bonusIds = new Set<string>();
   for (let i = 0; i < input.bonusVideos.length; i++) {
     const bonus = input.bonusVideos[i];
+    if (bonus.id !== undefined && bonus.id !== null) {
+      if (typeof bonus.id !== "string" || !isValidUuid(bonus.id) || bonusIds.has(bonus.id.toLowerCase())) {
+        errors.push({ field: "_form", message: "特典映像IDが無効か重複しています" });
+      } else {
+        bonusIds.add(bonus.id.toLowerCase());
+      }
+    }
     if (!bonus.edition.trim()) {
       errors.push({
         field: `bonusVideos.${i}.edition`,

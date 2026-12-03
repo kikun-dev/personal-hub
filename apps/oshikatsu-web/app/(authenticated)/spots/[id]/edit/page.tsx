@@ -1,6 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createSpotRepository } from "@/repositories/spotRepository";
 import { getSpot } from "@/usecases/getSpot";
 import { getSpotFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -28,6 +28,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
     googlePlaceId: spot.googlePlaceId ?? "",
     googleMapsUrl: spot.googleMapsUrl ?? "",
     appearances: spot.appearances.map((appearance) => ({
+      id: appearance.id,
       sourceType: appearance.sourceType,
       groupId: appearance.groupId ?? "",
       trackId: appearance.trackId ?? "",
@@ -40,6 +41,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
       memberIds: appearance.members.map((member) => member.id),
     })),
     photos: spot.photos.map((photo) => ({
+      id: photo.id,
       imagePath: photo.imagePath,
       caption: photo.caption ?? "",
     })),
@@ -48,9 +50,7 @@ function toInitialValues(spot: Spot): UpdateSpotInput {
 
 export default async function EditSpotPage({ params }: EditSpotPageProps) {
   const { id } = await params;
-  await requireAdmin();
-
-  const supabase = await createClient();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const [spot, masters] = await Promise.all([
     getSpot(createSpotRepository(supabase), id),
     getSpotFormMasterData(),
@@ -85,11 +85,14 @@ export default async function EditSpotPage({ params }: EditSpotPageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">スポットを編集</h1>
-        <DeleteButton
-          confirmMessage={`${spot.name} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${spot.name} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_spots" id={id} />}
       <SpotForm
         mode="edit"
         initialValues={initialValues}

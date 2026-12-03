@@ -105,6 +105,7 @@ export const SONG_DETAIL_SELECT = `
     orbit_people(display_name)
   ),
   orbit_track_videos(
+    id,
     video_type,
     video_url,
     published_on,
@@ -314,6 +315,7 @@ function mapVideos(rows: SongRow["orbit_track_videos"]): SongVideo[] {
     .map((row) => {
       if (!isSongVideoType(row.video_type)) return null;
       return {
+        id: row.id,
         type: row.video_type,
         url: row.video_url,
         publishedOn: row.published_on,
@@ -506,6 +508,7 @@ export function parseMv(input: CreateSongInput["mv"]): {
 }
 
 export function parseVideos(input: CreateSongInput["videos"]): Array<{
+  id?: string | null;
   type: SongVideoType;
   url: string;
   publishedOn: string;
@@ -517,6 +520,7 @@ export function parseVideos(input: CreateSongInput["videos"]): Array<{
     if (!url) return [];
 
     return [{
+      ...(video.id !== undefined ? { id: video.id } : {}),
       type,
       url,
       publishedOn: video.publishedOn.trim(),
@@ -526,11 +530,13 @@ export function parseVideos(input: CreateSongInput["videos"]): Array<{
 }
 
 export function parseCostumes(input: CreateSongInput["costumes"]): Array<{
+  id?: string | null;
   stylistName: string;
   imagePath: string;
   note: string;
 }> {
   return input.map((costume) => ({
+    ...(costume.id !== undefined ? { id: costume.id } : {}),
     stylistName: costume.stylistName.trim(),
     imagePath: costume.imagePath.trim(),
     note: costume.note.trim(),

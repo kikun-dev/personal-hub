@@ -27,6 +27,7 @@ type LiveFormProps = {
   members: MemberOption[];
   venues: VenueOption[];
   initialValues?: CreateLiveInput;
+  canDeleteExistingPerformances?: boolean;
   onSubmit: (
     values: CreateLiveInput
   ) => Promise<{ errors?: ValidationError[] }>;
@@ -56,6 +57,7 @@ export function LiveForm({
   members,
   venues,
   initialValues,
+  canDeleteExistingPerformances = true,
   onSubmit,
 }: LiveFormProps) {
   const keyRef = useRef(0);
@@ -379,13 +381,15 @@ export function LiveForm({
               <span className="text-sm font-medium text-foreground-secondary">
                 公演 {index + 1}
               </span>
-              <button
-                type="button"
-                onClick={() => removePerformance(performance.key)}
-                className="text-sm text-red-500 hover:underline"
-              >
-                削除
-              </button>
+              {(!performance.id || canDeleteExistingPerformances) && (
+                <button
+                  type="button"
+                  onClick={() => removePerformance(performance.key)}
+                  className="text-sm text-red-500 hover:underline"
+                >
+                  削除
+                </button>
+              )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

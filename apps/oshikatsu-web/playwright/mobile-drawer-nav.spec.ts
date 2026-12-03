@@ -5,9 +5,9 @@ import {
 } from "@/lib/navigation";
 
 // #403: モバイルドロワーはセクション見出しを持たず、項目をフラットに並べる。
-// 順序・adminOnly出し分け・ログアウト分離・44px touch targetを固定する。
+// 順序・ロール別の出し分け・ログアウト分離・44px touch targetを固定する。
 
-const FLAT_ORDER_BASE = [
+const FLAT_ORDER_SHARED = [
   "メンバー",
   "楽曲",
   "リリース",
@@ -16,16 +16,18 @@ const FLAT_ORDER_BASE = [
   "会場",
   "聖地マップ",
   "Wiki",
-  "マイページ",
 ];
-const FLAT_ORDER_ADMIN = [...FLAT_ORDER_BASE, "管理"];
+const FLAT_ORDER_VIEWER = [...FLAT_ORDER_SHARED, "マイページ"];
+const FLAT_ORDER_ADMIN = [...FLAT_ORDER_VIEWER, "管理"];
+const FLAT_ORDER_EDITOR = [...FLAT_ORDER_SHARED, "編集"];
 
-test("モバイルナビ項目はviewer/adminのrole別順序を維持する（#403）", () => {
-  const labelsForRole = (isAdmin: boolean) =>
-    filterNavItemsForRole(MOBILE_NAV_ITEMS, isAdmin).map((item) => item.label);
+test("モバイルナビ項目はviewer・admin・editorの順序を維持する（#403）", () => {
+  const labelsForRole = (role: string) =>
+    filterNavItemsForRole(MOBILE_NAV_ITEMS, role).map((item) => item.label);
 
-  expect(labelsForRole(false)).toEqual(FLAT_ORDER_BASE);
-  expect(labelsForRole(true)).toEqual(FLAT_ORDER_ADMIN);
+  expect(labelsForRole("viewer")).toEqual(FLAT_ORDER_VIEWER);
+  expect(labelsForRole("admin")).toEqual(FLAT_ORDER_ADMIN);
+  expect(labelsForRole("editor")).toEqual(FLAT_ORDER_EDITOR);
 });
 
 test("モバイルドロワーはセクション見出しを持たずフラットに項目を並べる（#403）", async ({
@@ -47,9 +49,9 @@ test("モバイルドロワーはセクション見出しを持たずフラッ�
     await expect(dialog.getByText(heading, { exact: true })).toHaveCount(0);
   }
 
-  // 保存済み認証状態のroleに応じ、viewer/adminどちらかの完全な順序と一致すること
+  // 保存済み認証状態のroleに応じ、viewer・admin・editorのいずれかの完全な順序と一致すること
   const names = await dialog.locator("nav a").allInnerTexts();
-  expect([FLAT_ORDER_BASE, FLAT_ORDER_ADMIN]).toContainEqual(names);
+  expect([FLAT_ORDER_VIEWER, FLAT_ORDER_ADMIN, FLAT_ORDER_EDITOR]).toContainEqual(names);
 
   // ログアウトは nav の外（最下部）に分離している
   await expect(dialog.getByRole("button", { name: "ログアウト" })).toBeVisible();

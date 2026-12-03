@@ -64,27 +64,56 @@ function createDeferred<T>(): {
 function renderEditor({
   onSubmit = async () => ({}),
   resolveOriginalMembers = async () => APPLIED_RESULT,
+  initialItems = [INITIAL_ITEM],
+  copySources = [],
   roster = [
     { memberId: MEMBER_A_ID, memberNameJa: "メンバーA" },
     { memberId: MEMBER_B_ID, memberNameJa: "メンバーB" },
   ],
 }: Partial<
-  Pick<SetlistEditorProps, "onSubmit" | "resolveOriginalMembers" | "roster">
+  Pick<SetlistEditorProps, "onSubmit" | "resolveOriginalMembers" | "roster" | "initialItems" | "copySources">
 > = {}) {
   return render(
     <SetlistEditor
       live={{ id: LIVE_ID, name: "テストライブ" }}
       performanceId={PERFORMANCE_ID}
       performanceLabel="2026-07-29 公演"
-      initialItems={[INITIAL_ITEM]}
+      initialItems={initialItems}
       roster={roster}
       trackOptions={[{ id: TRACK_ID, title: "テスト楽曲" }]}
-      copySources={[]}
+      copySources={copySources}
       onSubmit={onSubmit}
       resolveOriginalMembers={resolveOriginalMembers}
     />
   );
 }
+
+describe("SetlistEditor の差分保存", () => {
+  it("既存項目のIDを保存先へ送り、別公演からコピーした項目にはIDを引き継がない", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => ({}));
+    const itemId = "1354ba91-12e8-41b1-8461-b2005b7b03f3";
+    const sourceId = "bf8489bb-1850-4c88-8a0f-c25810a17e80";
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    try {
+      renderEditor({
+        initialItems: [{ ...INITIAL_ITEM, id: itemId }],
+        copySources: [{ id: sourceId, label: "コピー元", items: [{ ...INITIAL_ITEM, id: TRACK_ID }] }],
+        onSubmit,
+      });
+
+      await user.click(screen.getByRole("button", { name: "保存する" }));
+      expect(onSubmit).toHaveBeenNthCalledWith(1, [expect.objectContaining({ id: itemId })]);
+
+      await user.selectOptions(screen.getByDisplayValue("選択してください"), sourceId);
+      await user.click(screen.getByRole("button", { name: "保存する" }));
+      expect(onSubmit).toHaveBeenNthCalledWith(2, [expect.objectContaining({ id: undefined })]);
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+});
 
 describe("SetlistEditor のオリメン反映", () => {
   it("pending中の操作を抑止し、手動編集後の後着応答を入力にも通知にも反映しない", async () => {

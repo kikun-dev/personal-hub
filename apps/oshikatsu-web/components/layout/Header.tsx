@@ -25,15 +25,15 @@ import {
 } from "@/lib/navigation";
 
 type HeaderProps = {
-  isAdmin: boolean;
+  role: string | null;
 };
 
-export function Header({ isAdmin }: HeaderProps) {
+export function Header({ role }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const accountNavItems = filterNavItemsForRole(ACCOUNT_NAV_ITEMS, isAdmin);
+  const accountNavItems = filterNavItemsForRole(ACCOUNT_NAV_ITEMS, role);
   const isArchiveActive = ARCHIVE_NAV_ITEMS.some((item) =>
     isNavigationItemActive(pathname, item.href)
   );
@@ -227,7 +227,7 @@ export function Header({ isAdmin }: HeaderProps) {
           {/* セクション見出しは持たず、項目をフラットに並べる（#403）。
               各項目は390pxで44px以上のtouch areaを確保する（min-h-11）。 */}
           <nav className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
-            {filterNavItemsForRole(MOBILE_NAV_ITEMS, isAdmin).map((item) => {
+            {filterNavItemsForRole(MOBILE_NAV_ITEMS, role).map((item) => {
               const isActive = isNavigationItemActive(pathname, item.href);
               return (
                 <PendingLink

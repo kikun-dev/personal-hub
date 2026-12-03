@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { getSessionRole, isAdminRole } from "@/lib/getSessionRole";
+import { getSessionRole, canEditOrbitContent } from "@/lib/getSessionRole";
 import { getWikiPagesData } from "@/usecases/readOrbitWikiData";
 
 export default async function WikiPage() {
   const pages = await getWikiPagesData();
   const role = await getSessionRole();
-  const isAdmin = isAdminRole(role);
+  const canEditContent = canEditOrbitContent(role);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">Wiki</h1>
-        {isAdmin && (
+        {canEditContent && (
           <Link href="/wiki/new">
             <Button>ページを追加</Button>
           </Link>

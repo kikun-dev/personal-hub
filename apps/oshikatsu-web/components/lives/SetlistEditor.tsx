@@ -72,6 +72,7 @@ type FormationRowField = { key: number; memberCount: string; memberIds: string[]
 
 type SetlistItemField = {
   key: number;
+  id?: string;
   itemType: SetlistItemType;
   trackId: string;
   note: string;
@@ -109,6 +110,7 @@ export function SetlistEditor({
 
   const toItemField = (item: SetlistEditorItemInput): SetlistItemField => ({
     key: nextKey(),
+    id: item.id,
     itemType: item.itemType,
     trackId: item.trackId,
     note: item.note,
@@ -432,7 +434,7 @@ export function SetlistEditor({
       }
     }
     dispatchOriginalMemberOp({ type: "itemsReplaced" });
-    setItems(source.items.map((item) => toItemField(item)));
+    setItems(source.items.map((item) => toItemField({ ...item, id: undefined })));
     setCopySourceId("");
   };
 
@@ -442,6 +444,7 @@ export function SetlistEditor({
     setErrors({});
 
     const payload: SetlistEditorItemInput[] = items.map((item) => ({
+      id: item.id,
       itemType: item.itemType,
       trackId: item.trackId,
       note: item.note,

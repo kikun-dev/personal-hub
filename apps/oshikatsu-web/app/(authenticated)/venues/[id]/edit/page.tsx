@@ -1,5 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
 import { redirect, notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createVenueRepository } from "@/repositories/venueRepository";
 import { getVenue } from "@/usecases/getVenue";
 import { VenueForm } from "@/components/admin/VenueForm";
@@ -14,7 +15,7 @@ type EditVenuePageProps = {
 
 export default async function EditVenuePage({ params }: EditVenuePageProps) {
   const { id } = await params;
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const venue = await getVenue(createVenueRepository(supabase), id);
 
   if (!venue) {
@@ -55,11 +56,14 @@ export default async function EditVenuePage({ params }: EditVenuePageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">会場を編集</h1>
-        <DeleteButton
-          confirmMessage={`${venue.name} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${venue.name} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_venues" id={id} />}
       <VenueForm mode="edit" initialValues={initialValues} onSubmit={handleSubmit} />
     </div>
   );

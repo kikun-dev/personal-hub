@@ -12,7 +12,7 @@ type SongVideosSectionProps = {
   dancePracticeVideoLabel: string | null;
   errors: Record<string, string>;
   setVideoFormVisible: (type: SongVideoType, isVisible: boolean) => void;
-  updateVideo: (type: SongVideoType, field: keyof CreateSongVideoInput, value: string) => void;
+  updateVideo: (type: SongVideoType, field: keyof Omit<CreateSongVideoInput, "id">, value: string) => void;
   clearVideo: (type: SongVideoType) => void;
 };
 

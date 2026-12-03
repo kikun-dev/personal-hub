@@ -26,6 +26,9 @@ supabase start
 
 # 全 migration + 全 seed をクリーンな状態から適用する
 supabase db reset
+
+# 適用後の DB に対して pgTAP テストを実行する
+supabase test db
 ```
 
 - `supabase start` の出力に、ローカルの API URL / anon key / DB 接続文字列が表示される。
@@ -71,7 +74,7 @@ supabase stop --no-backup   # データも破棄してクリーンにする
 ## CI での自動検証
 
 `.github/workflows/db-verify.yml` が、`apps/oshikatsu-web/supabase/**` の変更を含む PR で
-`supabase start` → `supabase db reset` を実行し、全 migration + seed が通ることを検証する。
+`supabase start` → `supabase db reset` → `supabase test db` を実行し、全 migration・seed の適用と pgTAP の結果を検証する。
 これによりマージ前に「本番へ push しても適用できる」ことが保証される。
 
 ## 補足

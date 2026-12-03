@@ -1,5 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createSongRepository } from "@/repositories/songRepository";
 import { getSong } from "@/usecases/getSong";
 import { SongForm } from "@/components/admin/SongForm";
@@ -24,6 +25,7 @@ function getVideoInitialValue(
 ): CreateSongVideoInput {
   const video = song.videos.find((item) => item.type === type);
   return {
+    id: video?.id ?? null,
     url: video?.url ?? "",
     publishedOn: video?.publishedOn ?? "",
     memo: video?.memo ?? "",
@@ -33,8 +35,8 @@ function getVideoInitialValue(
 export default async function EditSongPage({
   params,
 }: EditSongPageProps) {
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
 
   const [song, { releases, members, people, groups }] = await Promise.all([
     getSong(createSongRepository(supabase), id),
@@ -94,6 +96,7 @@ export default async function EditSongPage({
       call: getVideoInitialValue(song, "call"),
     },
     costumes: song.costumes.map((costume) => ({
+      id: costume.id,
       stylistName: costume.stylistName,
       imagePath: costume.imagePath,
       note: costume.note ?? "",
@@ -126,11 +129,14 @@ export default async function EditSongPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">楽曲を編集</h1>
-        <DeleteButton
-          confirmMessage={`「${song.title}」を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`「${song.title}」を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_tracks" id={id} />}
       <SongForm
         mode="edit"
         initialValues={initialValues}

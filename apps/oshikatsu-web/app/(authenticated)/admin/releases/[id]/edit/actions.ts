@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { createReleaseRepository } from "@/repositories/releaseRepository";
 import { createReleaseImageRepository } from "@/repositories/releaseImageRepository";
 import { updateRelease } from "@/usecases/updateRelease";
@@ -39,14 +40,14 @@ export async function updateReleaseAction(
   input: UpdateReleaseInput,
   imageFile?: ReleaseImageUploadInput
 ): Promise<{ errors?: ValidationError[] }> {
-  const supabase = await requireAdmin();
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
 
   const repo = createReleaseRepository(supabase);
   const releaseImageRepo = createReleaseImageRepository(supabase);
   let uploadedImagePath: string | null = null;
 
   try {
-    const existing = await repo.findById(id);
+    const oldImagePath = isAdmin ? (await repo.findById(id))?.artworkPath : null;
     const nextInput: UpdateReleaseInput = { ...input };
 
     if (imageFile) {
@@ -63,18 +64,22 @@ export async function updateReleaseAction(
 
     const result = await updateRelease(repo, id, nextInput);
     if (!result.ok) {
-      await cleanupReleaseImages(releaseImageRepo, [uploadedImagePath]);
+      if (isAdmin) {
+        await cleanupReleaseImages(releaseImageRepo, [uploadedImagePath]);
+      }
       return { errors: result.errors };
     }
 
-    if (existing?.artworkPath && existing.artworkPath !== nextInput.artworkPath) {
-      await cleanupReleaseImages(releaseImageRepo, [existing.artworkPath]);
+    if (oldImagePath && oldImagePath !== nextInput.artworkPath) {
+      await cleanupReleaseImages(releaseImageRepo, [oldImagePath]);
     }
 
     revalidateOrbitReleaseData();
     return {};
   } catch (e) {
-    await cleanupReleaseImages(releaseImageRepo, [uploadedImagePath]);
+    if (isAdmin) {
+      await cleanupReleaseImages(releaseImageRepo, [uploadedImagePath]);
+    }
     if (e instanceof RepositoryError) {
       if (isOrphanTrackError(e)) {
         return {

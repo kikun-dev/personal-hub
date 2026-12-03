@@ -1,3 +1,4 @@
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { redirect } from "next/navigation";
 import { LiveForm } from "@/components/admin/LiveForm";
 import { getLiveFormMasterData } from "@/usecases/readOrbitAdminData";
@@ -6,6 +7,7 @@ import type { CreateLiveInput } from "@/types/live";
 import type { ValidationError } from "@/types/errors";
 
 export default async function NewLivePage() {
+  await requireOrbitEditor();
   const { groups, members, venues } = await getLiveFormMasterData();
 
   async function handleSubmit(

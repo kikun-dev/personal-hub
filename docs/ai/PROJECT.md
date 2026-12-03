@@ -165,6 +165,9 @@ household-web と同パターン。Repository に `userId` パラメータなし
 - 反映は非同期のため、対象項目の楽曲変更・手動編集は進行中の操作をキャンセルする。保存と反映は相互に排他とし、requestId が一致しない応答は常に破棄する（`usecases/originalMemberOperation.ts`）
 
 ### 主要DBテーブル（`orbit_` プレフィクス）
+
+既存41テーブルの `created_by` / `updated_by` は DB トリガーが認証主体の UUID を記録する。既存行の操作者は NULL のまま移行する。認証主体がない場合は今回の操作者を NULL とし、記録済みの作成者はアカウントが削除されても保持する。
+
 - `orbit_groups` — グループ（successor_id で改名関係）
 - `orbit_members` / `orbit_member_groups` / `orbit_member_sns` — メンバープロフィール、所属履歴、SNS
 - `orbit_group_penlight_colors` — グループ別サイリウム色候補
@@ -179,19 +182,34 @@ household-web と同パターン。Repository に `userId` パラメータなし
 - `orbit_live_attendances` — ライブ参加記録（**ユーザー別データ**。本人のみ読み書き、ADR 0009）
 - `orbit_spots` / `orbit_spot_appearances` / `orbit_spot_appearance_members` / `orbit_spot_photos` / `orbit_spot_source_subtypes` — 聖地スポット、出来事（グループ・種別・サブ種別・出典FK: track/video/event/live）、出来事×メンバー、写真、サブ種別マスタ（ADR 0010。スポット単一カテゴリは持たず、種別は出来事側で表現する）
 - `orbit_wiki_pages` — Wiki的静的ページ集（オーディション関係・持ち物リスト・外部リンク集等。slug/title/body_markdown/sort_order。#313 で閲覧、#314 で管理画面からの作成・編集・削除を追加）
+- `orbit_audit_logs` — 共有40テーブルの30日操作ログ。管理者のみ参照できる。本人限定のライブ参加記録は対象外。
+
+### 操作ログ（#495）
+
+- 行トリガーが作成・更新・削除を同じトランザクションに記録する。操作者の UUID は Auth アカウント削除後も残る。認証主体がない場合は NULL。
+- `record_key` は列名と値の JSONB で、複合主キーにも対応する。`entity_refs` は業務上の親への参照を保持し、既存行の付け替え時は移動元と移動先を記録する。
+- 変更前後の値はテーブルごとの許可リストから取得する。URL・メディアパス・自由記述の変更は `changed_fields` で確認できる。
+- 管理者用の参照範囲は直近30日。pg_cron が毎日期限切れを削除する。バックアップと復元手順は [バックアップ運用](../ops/backup-restore.md) を参照。
+- イベント、メンバー、ライブ・公演・セットリスト、スポット、リリース、楽曲では、保存時に関連行の差分を反映する。既存行を更新する場合は行 ID と作成者を保持する。グループ色を含むこれらの関連行の編集は、同じトランザクション内で親の最終更新者に反映する。
+- リリース本体・関連行・選抜ポジションは同じトランザクションで保存する。失敗時には元のデータと操作ログをともにロールバックする。
+- リリースと楽曲の双方から扱う収録曲リンクは、両者の最終更新者に反映する。曲順や楽曲のフォーメーション枠を入れ替えても、同じ関連行の ID と作成者を保持する。楽曲動画は URL や種別を変更しても ID を維持するため、スポットからの参照を保持できる。
+- 共有の参照マスタと、本人限定のライブ参加記録からは親の最終更新者を更新しない。
+
+### 入力代行後の確認（#497）
+
+1. 管理者は「管理」→「操作履歴」を開く。専用アカウントの表示名と作業日で絞り込み、必要に応じて操作種別と対象データ種別を指定する。日付・時刻は日本時間で表示する。
+2. 「変更内容を見る」で記録済みの前後値を比較する。URL や自由記述など監査基盤で値を保持しない項目は、変更項目名を確認する。グループや参加メンバーなどの参照先は現在の名前で表示する。対象データから既存の編集画面を開いて修正する。
+3. 30日経過後の作成者・最終更新者は、共有コンテンツの各編集画面にある「作成・更新情報」で確認できる。
+
+操作者は Auth の `display_name`、`full_name`、`name` の順に表示する。削除済みのアカウントは「削除済アカウント」、認証主体の記録がない操作は「操作者不明」と表示する。UUID は照合と絞り込みに使う。migration 076 の管理者限定 RPC が表示名を返し、履歴の取得は管理者のセッションで既存 RLS を通す。
 
 ### RLS 方針
-グローバルデータは `app_metadata.role ∈ {"admin", "viewer"}` で判定する。
-閲覧（SELECT）は admin/viewer 双方に許可（`public.has_orbit_read_role()`）、
-書き込み（INSERT/UPDATE/DELETE）は admin のみ（`public.is_orbit_admin()`）。
-ADR 0008 参照（Issue #213 / #221 対応済み）。
-アプリ境界でも proxy のロールガードで遮断する（service role read path は RLS を通らないため）:
-アプリ全体は `allowedRoles: ["admin", "viewer"]`、`/admin` 配下は roleGuards で admin のみ、
-`people` / `venues` の new・edit ページは `requireAdmin()` によるページガード、
-書き込み系 Server Actions も `requireAdmin()` で admin のみ（Issue #221）。
-ユーザー別データ（参加記録）は例外で、admin / viewer とも本人の行のみ読み書き可
-（`has_orbit_read_role() AND user_id = auth.uid()`、shared cache 非対象、ADR 0009）。
-将来の匿名公開時は、公開対象の SELECT ポリシーだけを広げる。
+
+共有データは admin / viewer / editor が閲覧できる。作成・更新は admin / editor、エンティティ削除・管理・監査ログ閲覧は admin に限定する。editor の関連データ保存は対象の親を限定した RPC を使い、専用 DB ロールで関係の解除に必要な操作だけを実行する。
+
+アプリ境界は proxy のルート制御と、ページ・Server Action の `requireOrbitEditor()` / `requireAdmin()` で認可する。共有キャッシュの service role は読み取りに使う。
+
+ユーザー別データ（参加記録・マイページ）は admin / viewer の本人に限る。参加記録には引き続き `has_orbit_read_role() AND user_id = auth.uid()` を適用し、共有キャッシュの対象から除外する。editor のアカウント運用は [ADR 0008](../decisions/0008-orbit-admin-role-authorization.md) の #496 追記を参照。
 
 ### 今後の予定
 `docs/orbit-roadmap.md` を参照。主要な設計判断は ADR 0005〜0016。

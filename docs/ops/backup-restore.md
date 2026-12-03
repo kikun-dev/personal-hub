@@ -15,7 +15,7 @@ S3 互換の外部ストレージへ保存する運用手順。再入力不可�
   `--data-only` で別途取得する。Supabase 公式のバックアップ手順に準拠）
   - `roles.sql` … クラスタロール（`--role-only`）
   - `schema.sql` … public スキーマ定義
-  - `data.sql` … public データ（`--data-only --use-copy --schema public`）
+  - `data.sql` … public データ（`--data-only --use-copy --schema public --exclude public.orbit_audit_logs`）
   - `auth_data.sql` … auth スキーマのデータ（`--data-only --schema auth`）。
     参戦記録（`orbit_live_attendances`）が `auth.users` を FK 参照するため、別プロジェクトへ
     復元しても FK を満たせるよう含める
@@ -81,6 +81,50 @@ Actions タブ → 「Backup - database」→ Run workflow で手動実行し、
 手動実行する場合は、同じ日付のバックアップが上書きされることを確認してから行う。
 復元試験で使用したバージョンは下の記録表に残す。
 
+## 操作ログの保持と復元（#495）
+
+`orbit_audit_logs` の行は日次アーカイブから除外する。対象データの作成者・最終更新者とログテーブルの定義はバックアップに含む。初回の本番適用では、バックアップの除外設定が `main` に反映されてから `065_add_orbit_audit_logs.sql` を適用する。
+
+管理者向けの参照は直近30日間。pg_cron の `orbit-audit-log-prune` が毎日 04:15（UTC、JST 13:15）に、期限切れログを削除する。Supabase Dashboard の Cron で実行履歴を確認する。
+
+スキーマダンプから新しいプロジェクトへ復元した場合は、`pg_cron` を有効にし、DB 管理者として次の SQL で削除ジョブを登録する。同名ジョブを登録済みの場合は登録内容を更新する。
+
+```sql
+SELECT cron.schedule(
+  'orbit-audit-log-prune',
+  '15 4 * * *',
+  'SELECT public.prune_orbit_audit_logs()'
+);
+```
+
+## editor の DB ロールと保存 RPC の復元（#496）
+
+`074_scope_orbit_editor_permissions.sql` 以降のスキーマには `orbit_content_writer` を対象にした RLS ポリシーと権限がある。既存の Supabase 環境へ復元するときは、`schema.sql` より先にこのロールを用意する。既存ロールと衝突する場合は `roles.sql` 全体を流さず、復元先の管理者で次を実行する。
+
+```sql
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'orbit_content_writer') THEN
+    CREATE ROLE orbit_content_writer NOLOGIN NOINHERIT NOBYPASSRLS;
+  END IF;
+  EXECUTE format('GRANT orbit_content_writer TO %I', current_user);
+END;
+$$;
+GRANT CREATE ON SCHEMA public TO orbit_content_writer;
+```
+
+スキーマの所有者復元に必要な CREATE は一時的に付与する。スキーマを復元した後、公開保存 RPC の所有者が `orbit_content_writer` であることを確認する。所有者が引き継がれないダンプでは、`075_expose_orbit_editor_save_rpcs.sql` の `ALTER FUNCTION public.… OWNER TO orbit_content_writer` の行だけを復元後に実行する。確認後、一時的な CREATE を取り消す。認証主体は JWT だけを読む関数から取得するため、writer に Auth スキーマの権限は付与しない。
+
+```sql
+BEGIN;
+GRANT CREATE ON SCHEMA public TO orbit_content_writer;
+-- 075 の公開保存 RPC の ALTER FUNCTION ... OWNER TO orbit_content_writer を実行。
+REVOKE CREATE ON SCHEMA public FROM orbit_content_writer;
+COMMIT;
+```
+
+公開保存 RPC は所有者が一致しない状態では書き込みを拒否する。復元先で admin / editor による保存、viewer による拒否を確認する。公式のダンプから復元するとき、別途必要な Cron の再登録は上の操作ログの項目を参照。
+
 ## 復元手順
 
 原則として、いきなり本番 DB に流し込まない。まずローカル Supabase または別プロジェクトへ復元し、
@@ -114,6 +158,7 @@ Actions タブ → 「Backup - database」→ Run workflow で手動実行し、
      ```bash
      DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"  # ローカルの例
      # roles.sql は Supabase プロジェクト間・ローカルでは既存ロールと衝突し得るため通常は不要。
+     # editor 対応後のスキーマでは先に上の手順で orbit_content_writer を用意する。
      # 空クラスタへ移す等でロールが無い場合のみ psql -f roles.sql を先に実行する。
      psql "$DB" -v ON_ERROR_STOP=1 -f schema.sql
      psql "$DB" -v ON_ERROR_STOP=1 -f auth_data.sql   # 参戦記録の FK（auth.users）用

@@ -334,7 +334,7 @@
   - リファクタ: create/update のトランザクションRPC化（#289、既知負債表参照）
 - [x] Wiki的静的ページ集（Issue #312〜#314 / ADR 0011 / PR #315〜#317）
   - [x] `orbit_wiki_pages`（migration 061）+ react-markdown による閲覧基盤（`/wiki` 一覧・`/wiki/[slug]` 詳細・h2/h3 目次）
-  - [x] 管理画面からの作成・編集・削除（Markdown プレビュー付き、admin のみ）
+  - [x] Markdown プレビュー付きの作成・編集は admin / editor、削除は admin（#496 / PR #518）
   - 遠征持ち物リスト・外部サイトリンク集・オーディション関係などの「参照」メインのページはここにコンテンツとして作成する
 - メディア出演管理（`orbit_media`）
 - 公開アクセス対応（RLS の SELECT ポリシーを `true` に変更）
@@ -372,6 +372,10 @@
     選定理由と3層（純粋関数 / component / Playwright）の対象範囲は ADR 0014 を正とする
 - [x] **P2-2: エラー監視**（Issue #324 / PR #332）
   - Vercel Runtime Logs / Observability の運用手順を整備し、Web Analytics / Speed Insights を導入した
+- 入力代行と操作履歴
+  - [x] 作成者・最終更新者と管理者向け30日操作ログの記録（#495 / PR #514〜#517）
+  - [x] 共有データの登録・更新を行う editor 権限とアカウント発行手順（#496 / PR #518、migration 074〜075）
+  - [ ] 管理者向け操作履歴画面と入力代行後の確認・修正導線（#497）
 - P3（テスト・環境が定着してから検討）:
   - 依存更新の自動化（Renovate / Dependabot）
   - E2E スモークテスト（Playwright）

@@ -3,6 +3,7 @@ import type { CreateMemberInput } from "@/types/member";
 import {
   getDefaultValues,
   toFormValues,
+  toSubmitValues,
 } from "@/components/admin/member/memberFormValues";
 
 /**
@@ -93,5 +94,15 @@ describe("memberFormValues の初期キー", () => {
     const input = makeInput({ groups: [], sns: [] });
 
     expect(toFormValues(input)).toEqual(toFormValues(input));
+  });
+});
+
+describe("memberFormValues のSNS ID", () => {
+  it("保存済みのSNS IDだけを送信値に引き継ぐ", () => {
+    const input = makeInput();
+    const savedSns = { ...input.sns[0], id: "49520000-0000-0000-0000-000000000024" };
+    const values = toFormValues({ ...input, sns: [savedSns, input.sns[1]] });
+
+    expect(toSubmitValues(values).sns).toEqual([savedSns, input.sns[1]]);
   });
 });

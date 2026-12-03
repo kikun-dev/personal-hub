@@ -11,8 +11,17 @@ export function validateSetlist(
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const rosterIds = new Set(rosterMemberIds);
+  const itemIds = new Set<string>();
   items.forEach((item, index) => {
     const field = `items.${index}`;
+    if (item.id !== undefined) {
+      const itemId = typeof item.id === "string" ? item.id.toLowerCase() : "";
+      if (!isValidUuid(itemId) || itemIds.has(itemId)) {
+        errors.push({ field, message: "セットリスト項目の指定が不正です" });
+      } else {
+        itemIds.add(itemId);
+      }
+    }
     if (!isSetlistItemType(item.itemType)) {
       errors.push({ field, message: "無効な項目種別です" });
       return;

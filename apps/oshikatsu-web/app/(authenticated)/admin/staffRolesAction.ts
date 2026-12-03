@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/requireAdmin";
+import { requireOrbitEditor } from "@/lib/requireOrbitEditor";
 import { createPersonRepository } from "@/repositories/personRepository";
 import { revalidateOrbitPersonData } from "@/lib/revalidateOrbit";
 import type { EnsurePersonRoleEntry } from "@/types/person";
@@ -10,7 +10,7 @@ import type { EnsurePersonRoleEntry } from "@/types/person";
 export async function ensureStaffRolesAction(
   entries: EnsurePersonRoleEntry[]
 ): Promise<void> {
-  const supabase = await requireAdmin();
+  const supabase = await requireOrbitEditor();
 
   const repo = createPersonRepository(supabase);
   await repo.ensurePeopleRoles(entries);

@@ -1,5 +1,6 @@
+import { RecordAttribution } from "@/components/admin/RecordAttribution";
+import { requireOrbitEditorSession } from "@/lib/requireOrbitEditor";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@personal-hub/supabase/server";
 import { createMemberRepository } from "@/repositories/memberRepository";
 import { getMember } from "@/usecases/getMember";
 import { MemberForm } from "@/components/admin/MemberForm";
@@ -16,8 +17,8 @@ type EditMemberPageProps = {
 export default async function EditMemberPage({
   params,
 }: EditMemberPageProps) {
+  const { supabase, isAdmin } = await requireOrbitEditorSession();
   const { id } = await params;
-  const supabase = await createClient();
 
   const [member, { groups }] = await Promise.all([
     getMember(createMemberRepository(supabase), id),
@@ -53,6 +54,7 @@ export default async function EditMemberPage({
       graduatedAt: g.graduatedAt ?? "",
     })),
     sns: member.sns.map((sns) => ({
+      id: sns.id,
       snsType: sns.snsType,
       displayName: sns.displayName,
       url: sns.url,
@@ -85,11 +87,14 @@ export default async function EditMemberPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">メンバーを編集</h1>
-        <DeleteButton
-          confirmMessage={`${member.nameJa} を削除しますか？`}
-          onDelete={handleDelete}
-        />
+        {isAdmin && (
+          <DeleteButton
+            confirmMessage={`${member.nameJa} を削除しますか？`}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
+      {isAdmin && <RecordAttribution db={supabase} table="orbit_members" id={id} />}
       <MemberForm
         mode="edit"
         initialValues={initialValues}
