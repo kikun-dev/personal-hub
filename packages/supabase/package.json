@@ -35,7 +35,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "gen:types": "npx --yes supabase@2.122.1 gen types typescript --project-id minuygaifguacritxbjh --schema public > src/database.types.ts"
+    "gen:types": "npx --yes supabase@3.5.0 gen types --lang=typescript --remote=minuygaifguacritxbjh --schema public > src/database.types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

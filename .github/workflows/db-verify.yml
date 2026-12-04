@@ -42,7 +42,7 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           # backup-db.yml と同じ固定バージョン（挙動を揃える）
-          version: 2.122.1
+          version: 3.5.0
 
       - name: Start local Supabase
         run: supabase start
@@ -55,7 +55,7 @@ jobs:
 
       - name: Show migration status
         if: always()
-        run: supabase migration list --local
+        run: supabase migration list
 
       - name: Stop local Supabase
         if: always()

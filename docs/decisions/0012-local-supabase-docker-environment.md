@@ -38,8 +38,8 @@ Accepted
 ### 2. migration は「ローカルで検証 → 本番へ push」のフローに変更する
 
 - `/migration` スキルの「適用と検証」を、ローカルの `supabase db reset` で検証してから
-  本番反映（`supabase db push` はユーザーが実行）に改める（`.claude` / `.codex` 両方の共用スキル）
-- 生成型はローカル DB から `supabase gen types typescript --local` で再生成できる
+  本番反映（`supabase db push --remote` はユーザーが実行）に改める（`.claude` / `.codex` 両方の共用スキル）
+- 生成型はローカル DB から `supabase gen types --lang=typescript` で再生成できる
   （本番反映後の `pnpm --filter @personal-hub/supabase gen:types` と結果は同じ）
 
 ### 3. CI で migration の適用可能性を自動検証する
@@ -78,4 +78,4 @@ Accepted
 - 発端 Issue: #322（Options / Trade-offs の詳細はそちら）
 - 関連: `docs/orbit-roadmap.md` Phase 4 P1-2、`docs/ops/local-supabase.md`、
   `docs/ai/PROJECT.md` §9（「Docker 導入」の非目標転換）
-- CI / バックアップの Supabase CLI バージョンは `2.122.1` に固定（`db-verify.yml` / `backup-db.yml`）
+- CI / バックアップの Supabase CLI バージョンは `3.5.0` に固定（`db-verify.yml` / `backup-db.yml`）
